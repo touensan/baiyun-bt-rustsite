@@ -1,0 +1,133 @@
+# Rust 站点管理 2.6 · 宝塔原生 API
+
+同一个 POST 入口覆盖插件的 40 个业务操作。在宝塔「设置」启用 API，限制来源 IP。获准使用面板密钥的调用方可以发布并运行程序、扫描接管运行中服务、查看日志和更改网站/SSL，因此应只在受信任的服务端保存密钥。
+
+### 2.6 更新要点（通用应用商店标准与全域名可删）
+
+- **全域名可删除（含首个及最后一个域名）**：`unbind` 允许删除任何已绑定域名。删除插件托管站点的最后一个域名时，会自动移除宝塔网站包装并重载 Nginx，但 **保留 Rust 系统服务持续运行（PID 不变）**，站点自动转为无域名服务，后续可随时通过 `expose` 重新绑定域名；删除已接管服务的唯一域名时，托管创建的站点同步移除代理与包装，外部既有站点仅解除关联，均不停止原服务。
+- **`expose` 扩展至已接管 TCP 服务**：已接管的系统服务只要监听 TCP 端口，也可通过 `expose` 直接绑定新域名并创建反向代理。
+- **`issue` 不再强制包含站点初始域名**：选择任意已绑定的非通配符域名即可申请 Let's Encrypt 证书。
+- **通用规范化**：插件界面与报错文案完全面向公开分发与宝塔官方应用商店，不含特定服务器/私有域名硬编码或多余说明标签；支持平滑视图/标签切换动画与点击反馈（遵循 `prefers-reduced-motion`）。
+
+### 2.5 操作（自动发现接管、完整 SSL 证书与多域名增强）
+
+| 操作 | 参数和边界 |
+|---|---|
+| discover | 只读。扫描本机运行中的 Rust systemd 服务与独立监听进程，自动识别监听端口/Unix Socket 及关联的宝塔/Nginx 站点，返回 `items`（含 `service`、`unit`、`port`、`discoveredSites`、`managed`、`takeoverable`） |
+| takeover | 写入。传 `unit`（如 `order-api.service`）、可选 `sites`（须在服务端自动发现结果中）和 `primarySite`（排在首位的主站）。无损写入 `/opt/bt-rust-sites/linked-services.json`，不重启原服务 |
+| unlink | 原服务写入。传 `kind="project"`、`domain`、`revision`、`confirm=domain`。仅从接管清单移除，不停止原服务和网站 |
+| sslGet | 网站只读。返回证书元数据（`issuer`、`issuerO`、`san`、`days`、`expiry`、`covered`、`uncovered`、`canModifyCert`、`canToggleHttps`、`canClose`、`canIssue`、`acmeOrder`）及当前站点自有 PEM/KEY |
+| sslSave | 网站写入（须经 multipart `options` 文件提交，禁止表单明文传 `key`）。传 `key`、`csr`、`confirm=站点主域名`、`digest`。校验密钥与证书匹配及证书链，保存前自动备份，失败回滚 |
+| sslClose | 网站写入。传 `confirm=站点主域名`、`digest`。仅允许单虚拟主机配置，关闭前备份 Nginx 配置并验证重载 |
+| sslCerts | 网站只读。读取宝塔原生「证书夹」，按有效期和与当前站点的域名匹配度智能排序（不返回私钥） |
+| sslDeploy | 网站写入。传 `sslHash`（或 `certName`）、`confirm=站点主域名`、`digest`，在服务端从宝塔证书夹取证并一键部署 |
+| sslRenew | 网站写入。传 `confirm=站点主域名`、`digest`、可选 `index`，调用宝塔 `acme_v2.renew_cert` 续签并部署 |
+| bind / unbind | 支持通配符域名（`*.example.com`）及自定义端口（`app.example.com:8080` 或传 `port` 字段）；拒绝保留端口 21/25/443/888/8888/8443；允许删除任意域名（含最后一个域名，不停止 Rust 进程） |
+| issue | 新增支持传 `replace=true` 替换已有证书重新申请 Let's Encrypt（HTTP 文件验证仅限非通配符域名） |
+
+### 2.4 站点操作
+
+从 overview 取原始 kind、domain、revision。一个系统服务可以关联多个网站，websites 数组的第一项为首选入口。传 site 选择网站，不能把服务标识替换为域名。比如先查询 `{"op":"web","kind":"project","domain":"order-api","site":"app.example.org"}`。网站写入同时提交最新 web 返回的 digest 和当前 revision，每次变更后重新查询。绑定多个域名逐个调用 bind，删除附加域名用 unbind。issue、https 的 confirm 填所选站点主域名。
+
+| 操作 | 参数和边界 |
+|---|---|
+| expose | 运行中的 HTTP 项目或已接管 TCP 服务绑定新域名并自动创建反向代理，site 和 confirm 填新域名 |
+| siteMeta | note 和 edate，日期格式 YYYY-MM-DD，永久传空字符串 |
+| siteBackup / siteRestore | 备份 Nginx 站点配置。恢复路由传 history 中的 backup 标识和 confirm 主域名 |
+| routeEdit | source、target 均为站内路径，精确匹配。移除传 target=null |
+| proxyPath | 仅原服务中有 editable 的路由，index 填 editable 数值，target 填上游路径或空串，不能更换主机和端口 |
+| serviceSettings | 查询原服务的当前运行目录、候选 releases 和开机启动 |
+| serviceBoot | 原服务写入，enable 为布尔值 |
+| switchRelease | 原服务写入，directory 从 releases 的 path 选择，confirm 填服务标识。操作会重启共享的服务 |
+
+原服务只通过管理员私有清单 `/opt/bt-rust-sites/linked-services.json` 登记。每个服务的 entry、port 之外可设置 sites 数组，每项包含 name 和宝塔站点 id，独立 Nginx 入口 id 为 null。switch 为 true 时才允许选择同一服务 releases 下已验证的非特权程序目录。不得传入外部自选单元名。
+
+## 先读项目列表
+
+使用 [Python 客户端](tools/rustsite_api.py)，需要 Python 3 和 requests。由密钥管理系统注入环境变量 `BT_PANEL_URL` 和 `BT_API_KEY`，前者为面板根地址，含协议、主机和端口。跨机器使用 HTTPS，示例客户端仅允许回环地址使用 HTTP。请勿向浏览器前端分发密钥。
+
+```sh
+echo '{"op":"overview"}' | python3 tools/rustsite_api.py
+```
+
+也可以用其他语言直接调用。每次发送 `POST /plugin?action=a&name=rustsite&s=manage`，不带面板登录 Cookie。宝塔先验证 API 开关、IP 白名单及签名。插件校验本次请求的认证结果和时间，允许前后 300 秒。不要在 URL 放签名、密钥或业务配置。
+
+| POST 字段 | 内容 |
+| --- | --- |
+| request_time | 当前 Unix 秒时间戳，10 位十进制字符串 |
+| request_token | 宝塔原生签名 `md5(request_time + md5(API密钥))`，两次均为小写十六进制 |
+| options | UTF-8 JSON 对象，最多 128 KiB。可用普通表单字段或 multipart 文件，二选一。带环境变量或证书私钥请用文件，减少被表单日志记录的风险 |
+| chunk | 仅上传程序时附加的 multipart 二进制文件 |
+
+返回 JSON 中 `status=true` 才算成功，业务结果在 `data`。失败检查 `msg`，面板也可能拒绝请求并返回非 JSON。原生签名不覆盖请求正文，请保护传输链路。超时后先核实项目或任务状态，避免重复执行写操作。
+
+## 从源码建立项目
+
+在项目根目录运行以下 Python 示例。将示例路径及目标换成自己的项目。确认清单后会把列出的文件传往已配置的远程构建节点，运行配置仅用于当前服务器。
+
+```python
+import os, time
+from tools.rustsite_api import RustSite
+
+api = RustSite(os.environ["BT_PANEL_URL"], os.environ["BT_API_KEY"])
+path = "/www/wwwroot/order-api-src"
+scan = api.call("inspect", sourceDir=path)
+assert scan.get("cargo") and scan["builder"]
+print(scan["files"], scan["targets"])
+entry = scan["entry"] or input("输入清单中的 包名/程序名 ").strip()
+if entry not in scan["entries"] or input("确认信任源码和依赖并允许传输、编译、运行？输入 YES ") != "YES":
+    raise SystemExit()
+result = api.call("create", kind="project", domain="order-api",
+                  sourceDir=path, entry=entry, fingerprint=scan["fingerprint"],
+                  cargo=True, trusted=True, allowBuild=True, check="http")
+job = result["build"]
+while not job["done"]:
+    time.sleep(3)
+    job = api.call("buildStatus", id=job["id"])
+    print(job["stage"], job["message"])
+if not job["success"]:
+    raise RuntimeError(job["message"])
+```
+
+## 操作和参数
+
+项目定位使用 `kind="project"` 和 `domain="项目名"`，网站使用 `kind="website"` 和 `domain="主域名"`。下面的“写入”都要同时传定位字段和从 `overview` 取得的当前 `revision`。操作后重新读取，旧版本号会被拒绝。创建时不需要版本号。布尔值、数字和数组使用 JSON 原生类型。
+
+| op | 参数和用途 |
+| --- | --- |
+| overview | 无额外参数。返回 platform、sites 和最近的 build，sites 同时包含网站和独立项目 |
+| browse | path 留空列出允许的目录根，传绝对路径列出下级文件夹 |
+| inspect | 传 sourceDir，或上传返回的 ticket 和 size。返回 entries、entry、fronts 等，目录还返回 fingerprint |
+| upload | 传总字节数 size 和偏移 offset，首片从 0 开始，后续带上一次返回的 ticket 和 offset。每片 2 MiB，末片取余量，文件最大 256 MiB。可直接使用 api.upload(path) |
+| create | 传定位字段、程序来源和运行参数。网站自动建站，域名必须未占用 |
+| publish | 写入。更换程序或重新编译，传新来源和需要的运行参数 |
+| buildStatus | 用 create 或 publish 返回的 build.id 作为 id。后台任务完成后检查 done 和 success。一次一个任务，仅保留最近一次状态 |
+| settings | 写入。修改运行参数，成功后重启。提交 env 时保留未指定的变量，用 null 删除指定变量 |
+| start / stop / restart | 写入。启动、停止或重启当前版本 |
+| probe / logs | 仅传定位字段。运行检查或最近 100 行运行日志，分享前检查敏感内容 |
+| rollback | 写入。切回上一版程序及其配置，持久数据不回退 |
+| detach | 写入。confirm 填项目名或主域名，停止并解除托管，保留数据和宝塔网站 |
+| restore | 写入。重新托管已解除的项目 |
+| recover | 写入。仅用于 pending 为真的中断事务，恢复已保存的状态 |
+| web | 仅传网站定位字段。查询域名列表、证书覆盖、有效期及 HTTPS 状态 |
+| bind / unbind | 网站写入。alias 填域名（支持通配符与自定义端口），解绑时另传 confirm 等于 alias，支持删除包括最后一个域名在内的任意域名 |
+| issue | 网站写入。申请或替换部署证书，domains 是已解析并绑定的非通配符域名数组。获得明确授权后传 consent=true 和 confirm 等于站点名 |
+| https | 网站写入。enable 为布尔值，confirm 等于主域名。开启前证书须有效并覆盖全部域名 |
+
+### 程序来源与参数
+
+- 内置示例传 `sample=true`。服务器目录传 `sourceDir`、`fingerprint`、`entry` 和 `trusted=true`。源码再传 `cargo=true`、`allowBuild=true`，可选 `features` 字符串数组和 `noDefault` 布尔值。
+- 上传成品先调用 `receipt = api.upload("release.zip")`，再调用 `scan = api.call("inspect", **receipt)`，确认后把 receipt 中的 ticket、size 和选定的 entry 及 trusted=true 传给创建或发布。上传凭据在发布过程中会被消费。
+- 运行参数包括 `check`（http、tcp 或 worker，网站只用 http）、`port`（0 自动）、`health`、`cwd`、`args` 数组、`env` 对象、`boot`、`restart`（no、always、on-failure）、`memory`（MiB）和 `cpu`（100 为一核）。发布可传版本名 `version`。
+- 网站前后端分离在创建或发布时传 `frontend` 相对目录、`prefix` 接口前缀、`strip` 是否去掉前缀、`spa` 是否开启单页路由回退。更新时重新传入这些字段。运行及恢复细节见[操作指南](README.md)。
+
+### 更新已有项目
+
+```python
+site = next(x for x in api.call("overview")["sites"]
+            if x["kind"] == "project" and x["domain"] == "order-api")
+ref = {k: site[k] for k in ("kind", "domain", "revision")}
+print(api.call("restart", **ref))
+```
+
+插件的下线操作是解除托管。永久删除宝塔网站或业务数据不属于插件现有操作。

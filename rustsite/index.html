@@ -1,0 +1,1737 @@
+<!-- AUTO DARK THEME --->
+<div id="brs-app" lang="zh-CN">
+  <div class="brs-note" role="status" hidden></div>
+  <div class="brs-view">正在读取项目…</div>
+</div>
+<style>
+/* The BT 13 plugin window is a layer inside software.html. Scope every override to this instance. */
+.brs-layer,#brs-app{
+  --brs-canvas:#eef1f6;--brs-surface:#fff;--brs-body:var(--el-bg-color,#fff);
+  --brs-head:var(--el-table-header-bg-color,#f7f8fa);--brs-row-alt:#fafbfc;
+  --brs-field:#fff;--brs-hover:#f1f9f3;--brs-tint:#edf8f0;
+  --brs-text:var(--el-text-color-regular,#333);--brs-bold:var(--el-text-color-primary,#1f2329);
+  --brs-muted:var(--el-text-color-secondary,#6e747c);--brs-line:var(--el-border-color-lighter,#e6eaf0);
+  --brs-stroke:var(--el-border-color,#d5dbe3);--brs-green:var(--el-color-primary,#20a53a);
+  --brs-link:var(--el-color-primary,#20a53a);--brs-danger:var(--el-color-danger,#db2828);
+  --brs-amber:#c96a09;--brs-warn-bg:#fff5ee;--brs-on-primary:#fff;
+  --brs-badge-bg:#eef1f5;--brs-badge-text:#505761;
+  --brs-shadow:0 1px 3px rgba(15,23,42,.05),0 1px 2px rgba(15,23,42,.03);
+  --brs-table-shadow:0 2px 8px rgba(15,23,42,.05);
+  --brs-radius:var(--el-border-radius-base,4px);color-scheme:light;
+}
+html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-theme="dark"] #brs-app{
+  --brs-canvas:#141517;--brs-surface:#1e2024;--brs-body:var(--el-bg-color-overlay,#1b1d21);
+  --brs-head:var(--el-table-header-bg-color,#24272c);--brs-row-alt:#212429;
+  --brs-field:var(--el-bg-color,#15171a);--brs-hover:#1f2e24;--brs-tint:#172b1e;
+  --brs-text:var(--el-text-color-regular,#d4d7de);--brs-bold:var(--el-text-color-primary,#edf0f5);
+  --brs-muted:var(--el-text-color-secondary,#9aa0ab);--brs-line:var(--el-border-color-lighter,#2f333b);
+  --brs-stroke:var(--el-border-color,#434954);--brs-danger:#f26b6b;--brs-amber:#f39a46;
+  --brs-warn-bg:#31221b;--brs-link:color-mix(in srgb,var(--brs-green) 84%,white);
+  --brs-badge-bg:#2a2e35;--brs-badge-text:#b8bec9;
+  --brs-shadow:0 1px 3px rgba(0,0,0,.3);--brs-table-shadow:0 3px 10px rgba(0,0,0,.36);
+  color-scheme:dark;
+}
+.layui-layer.brs-layer{
+  container:brs-window / size;
+  position:fixed!important;inset:0!important;margin:auto!important;padding:0!important;
+  width:min(94vw,1480px)!important;height:min(88vh,940px)!important;height:min(88dvh,940px)!important;
+  max-width:none!important;max-height:none!important;min-width:0!important;
+  display:flex!important;flex-direction:column;overflow:hidden!important;
+  background:var(--brs-body)!important;border-radius:var(--el-border-radius-medium,6px)!important;
+  box-shadow:0 12px 40px #0003!important;
+}
+.layui-layer.brs-layer.brs-max{
+  width:100vw!important;height:100vh!important;height:100dvh!important;border-radius:0!important;
+}
+.layui-layer.brs-layer.brs-fit{
+  inset:0 auto auto 0!important;margin:0!important;border-radius:0!important;
+  zoom:var(--brs-zoom);width:var(--brs-width)!important;height:var(--brs-height)!important;
+}
+.layui-layer.brs-layer.brs-fit>.layui-layer-setwin .brs-expand{display:none!important}
+.layui-layer.brs-layer>.layui-layer-title{
+  box-sizing:border-box;flex:none;display:flex;align-items:center;gap:8px;
+  height:48px!important;line-height:1.4!important;padding:0 108px 0 20px!important;
+  background:var(--brs-surface)!important;color:var(--brs-bold)!important;border:0!important;
+  border-bottom:1px solid var(--brs-line)!important;font-size:15px!important;font-weight:500;
+  cursor:default!important;user-select:none;border-radius:0!important;
+}
+.layui-layer.brs-layer>.layui-layer-title img{width:21px!important;height:21px!important;margin:0!important}
+.layui-layer.brs-layer>.layui-layer-content{
+  display:flex;flex-direction:column;flex:1 1 0;min-height:0;min-width:0;
+  height:auto!important;max-height:none!important;padding:0!important;overflow:hidden!important;
+  background:var(--brs-body)!important;border-radius:0!important;
+}
+.layui-layer.brs-layer>.layui-layer-resize{display:none!important}
+.layui-layer.brs-layer>.layui-layer-setwin{
+  display:flex;align-items:center;gap:1px;top:0!important;right:7px!important;height:48px;
+}
+.layui-layer.brs-layer>.layui-layer-setwin :is(.brs-expand,.layui-layer-close){
+  position:static!important;display:inline-flex!important;align-items:center;justify-content:center;
+  width:38px!important;height:36px!important;border-radius:var(--brs-radius)!important;
+  color:var(--brs-muted)!important;background:none!important;
+  padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;
+  transform:none!important;opacity:1!important;cursor:pointer!important;font-size:0!important;
+}
+.layui-layer.brs-layer .layui-layer-setwin .layui-layer-close::before,
+.layui-layer.brs-layer .layui-layer-setwin .layui-layer-close::after{display:none!important;content:none!important}
+.layui-layer.brs-layer>.layui-layer-setwin :is(.brs-expand,.layui-layer-close):hover{
+  background:var(--brs-line)!important;color:var(--brs-bold)!important;
+}
+.brs-layer .brs-icon,#brs-app .brs-icon{display:inline-block;width:15px;height:15px;flex:none;vertical-align:middle;pointer-events:none}
+.brs-layer .layui-layer-close .brs-icon{width:19px;height:19px}
+#brs-app{
+  margin:0;padding:0;width:100%;height:100%;min-height:0;min-width:0;isolation:isolate;
+  display:flex;flex:1 1 auto;flex-direction:column;overflow:hidden;color:var(--brs-text);
+  text-align:left;background:var(--brs-body);font:13px/1.6 "Microsoft YaHei","PingFang SC",Arial,sans-serif;
+}
+#brs-app *,#brs-app *::before,#brs-app *::after{box-sizing:border-box}
+#brs-app :is(h2,h3,p,label,pre,form,dl,dd,dt,table,th,td,ul,li){padding:0;margin:0;font:inherit;color:inherit;text-align:inherit}
+#brs-app h2,#brs-app h3{color:var(--brs-bold);font-size:14px;font-weight:500}
+#brs-app :is(div,span,p,h2,h3,dd,small){overflow-wrap:anywhere;min-width:0}
+#brs-app [hidden]{display:none!important}
+#brs-app :is(button,input,select,a){font:inherit;text-transform:none;text-indent:0;margin:0;box-shadow:none;outline-offset:2px}
+#brs-app :is(button,a){
+  display:inline-flex;align-items:center;justify-content:center;flex:none;gap:5px;height:32px;padding:0 13px;
+  border:1px solid var(--brs-stroke);border-radius:var(--brs-radius);background:var(--brs-field);color:var(--brs-text);
+  text-decoration:none;cursor:pointer;line-height:1.4;white-space:nowrap;
+  transition:background .14s ease,border-color .14s ease,color .14s ease,box-shadow .16s ease,transform .08s cubic-bezier(.2,0,0,1);
+}
+#brs-app :is(button,a):hover{border-color:var(--brs-green);color:var(--brs-link)}
+#brs-app :is(button,a):not(:disabled):not(.brs-link):active{transform:scale(.97)}
+#brs-app button.brs-link:not(:disabled):active{transform:scale(.96);opacity:.82}
+#brs-app button.brs-primary{
+  background:var(--brs-green);border-color:var(--brs-green);color:var(--brs-on-primary);font-weight:500;
+}
+#brs-app button.brs-primary:hover{filter:brightness(1.06);color:var(--brs-on-primary);box-shadow:0 2px 7px rgba(32,165,58,.24)}
+#brs-app button.brs-primary:not(:disabled):active{transform:translateY(1px) scale(.975);box-shadow:none}
+#brs-app button.brs-soft{
+  background:var(--brs-tint);border-color:color-mix(in srgb,var(--brs-green) 42%,var(--brs-stroke));color:var(--brs-link);font-weight:500;
+}
+#brs-app button.brs-soft:hover{background:color-mix(in srgb,var(--brs-green) 16%,var(--brs-surface));border-color:var(--brs-green)}
+#brs-app button.brs-danger,.brs-layer #brs-app .brs-danger{color:var(--brs-danger)}
+#brs-app button.brs-danger:not(.brs-link):hover{border-color:var(--brs-danger);background:var(--brs-warn-bg);color:var(--brs-danger)}
+#brs-app button.brs-link,#brs-app a.brs-link{
+  background:none;min-height:24px;height:auto;padding:0;border:none;color:var(--brs-link);border-radius:0;
+}
+#brs-app button.brs-link:hover,#brs-app a.brs-link:hover{text-decoration:underline}
+#brs-app button.brs-link.brs-danger{color:var(--brs-danger)}
+#brs-app :is(button,input,select):disabled{cursor:not-allowed;opacity:.5}
+#brs-app :focus-visible,.brs-layer .layui-layer-setwin :focus-visible{outline:2px solid var(--brs-green)}
+#brs-app input:not([type=radio]):not([type=checkbox]),#brs-app select{
+  color:var(--brs-text);background:var(--brs-field);border:1px solid var(--brs-stroke);border-radius:var(--brs-radius);
+  font-size:13px;padding:0 10px;height:32px;line-height:normal;min-width:0;width:100%;transition:border-color .15s;
+}
+#brs-app :is(select,input):not([type=radio]):not([type=checkbox]):focus{border-color:var(--brs-green);outline:0}
+#brs-app input::placeholder,#brs-app textarea::placeholder{color:var(--brs-muted);opacity:.85}
+#brs-app select{width:auto;cursor:pointer}
+#brs-app :is(input[type=checkbox],input[type=radio]){width:15px;height:15px;accent-color:var(--brs-green);flex:none;cursor:pointer}
+#brs-app input[readonly]{background:var(--brs-head)!important}
+#brs-app .brs-view{padding:20px 24px;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain}
+#brs-app :is(.brs-view,.brs-grid,pre){scrollbar-width:thin;scrollbar-color:var(--brs-stroke) transparent}
+#brs-app .brs-note,#brs-app .brs-hint{
+  font-size:13px;padding:10px 14px;line-height:1.65;background:var(--brs-tint);color:var(--brs-text);
+  border:1px solid color-mix(in srgb,var(--brs-green) 22%,transparent);
+}
+#brs-app .brs-note{flex:none;display:flex;gap:12px;align-items:center;padding:8px 20px;border:0;border-bottom:1px solid var(--brs-line);max-height:35%;overflow:auto;animation:brsNoteIn .18s cubic-bezier(.22,1,.36,1)}
+#brs-app .brs-note.brs-bad,#brs-app .brs-hint.brs-bad{background:var(--brs-warn-bg);color:var(--brs-danger);border-color:color-mix(in srgb,var(--brs-danger) 28%,transparent)}
+#brs-app .brs-hint{border-radius:var(--brs-radius);margin:12px 0}
+#brs-app .brs-note.brs-busy:before{content:"";flex:none;width:14px;height:14px;border:2px solid var(--brs-stroke);border-top-color:var(--brs-green);border-radius:50%;animation:brswait .8s linear infinite}
+@keyframes brswait{to{transform:rotate(360deg)}}
+@keyframes brsViewIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes brsTabIn{from{opacity:0;transform:translateX(6px)}to{opacity:1;transform:none}}
+@keyframes brsSubIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes brsNoteIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes brsDialogIn{from{opacity:0;transform:scale(.96) translateY(6px)}to{opacity:1;transform:none}}
+#brs-app .brs-anim-view{animation:brsViewIn .18s cubic-bezier(.22,1,.36,1)}
+#brs-app .brs-anim-tab{animation:brsTabIn .16s cubic-bezier(.22,1,.36,1)}
+#brs-app .brs-anim-sub{animation:brsSubIn .15s cubic-bezier(.22,1,.36,1)}
+#brs-app .brs-grow{flex:1}
+#brs-app .brs-muted,#brs-app small{font-size:12.5px;color:var(--brs-muted);font-weight:400}
+#brs-app .brs-muted{margin:4px 0}
+#brs-app .brs-line,#brs-app .brs-bar,#brs-app .brs-tools,#brs-app .brs-paging,#brs-app .brs-pages,#brs-app .brs-actions{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap
+}
+#brs-app .brs-bar,#brs-app .brs-tools,#brs-app .brs-paging{justify-content:space-between}
+#brs-app .brs-bar{margin-bottom:16px}
+#brs-app .brs-state{display:inline-flex;gap:4px;align-items:center;white-space:nowrap;color:var(--brs-muted);font-weight:500}
+#brs-app .brs-state.brs-good{color:var(--brs-link)}
+#brs-app .brs-state.brs-warn{color:var(--brs-amber)}
+#brs-app .brs-state .brs-icon{width:11px;height:11px}
+#brs-app .brs-state.brs-off{color:var(--brs-danger)}
+#brs-app .brs-pill{
+  display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:11.5px;line-height:1.55;
+  background:var(--brs-badge-bg);color:var(--brs-badge-text);border:1px solid var(--brs-line);white-space:nowrap;
+}
+#brs-app .brs-pill.brs-pill-green{background:var(--brs-tint);color:var(--brs-link);border-color:color-mix(in srgb,var(--brs-green) 32%,transparent)}
+#brs-app .brs-pill.brs-pill-warn{background:var(--brs-warn-bg);color:var(--brs-amber);border-color:color-mix(in srgb,var(--brs-amber) 32%,transparent)}
+#brs-app .brs-pill.brs-pill-bad{background:var(--brs-warn-bg);color:var(--brs-danger);border-color:color-mix(in srgb,var(--brs-danger) 32%,transparent)}
+#brs-app button.brs-pill{height:auto;min-height:20px;padding:1px 8px;font-size:11.5px;cursor:pointer}
+#brs-app button.brs-pill:hover{border-color:var(--brs-green);color:var(--brs-link);text-decoration:none}
+/* Layered List Workspace: distinct outer canvas, elevated toolbar card, framed table resting on canvas, and structured pagination card. */
+#brs-app .brs-list{
+  display:flex;flex-direction:column;overflow:hidden;gap:12px;padding:16px 20px;
+  background:var(--brs-canvas);
+}
+#brs-app .brs-tools{
+  flex:none;background:var(--brs-surface);border:1px solid var(--brs-line);border-radius:6px;
+  padding:11px 16px;box-shadow:var(--brs-shadow);
+}
+#brs-app .brs-tools .brs-line{gap:9px}
+#brs-app .brs-tools .brs-link{margin-left:4px}
+#brs-app .brs-tools .brs-line:last-child{flex-wrap:nowrap}
+#brs-app .brs-tools select{width:112px}
+#brs-app .brs-search{display:flex;width:236px}
+#brs-app .brs-search input[type=search]{border-radius:var(--brs-radius) 0 0 var(--brs-radius);appearance:auto}
+#brs-app .brs-iconbtn{width:36px;padding:0}
+#brs-app .brs-search button{margin-left:-1px;border-radius:0 var(--brs-radius) var(--brs-radius) 0}
+#brs-app .brs-grid{
+  flex:1;display:flex;flex-direction:column;min-height:0;overflow:auto;overscroll-behavior:contain;
+  background:var(--brs-canvas);border:1px solid var(--brs-line);border-radius:6px;
+  box-shadow:inset 0 1px 2px rgba(15,23,42,.03);
+}
+#brs-app .brs-grid table{
+  width:100%;min-width:1080px;table-layout:fixed;border-collapse:separate;border-spacing:0;
+  text-align:left;font-size:13px;line-height:1.55;
+  background:var(--brs-surface);border-bottom:1px solid var(--brs-stroke);box-shadow:var(--brs-table-shadow);
+}
+#brs-app .brs-grid th,#brs-app .brs-grid td{
+  padding:9px 11px;vertical-align:middle;border:0;border-bottom:1px solid var(--brs-line);overflow-wrap:anywhere;
+}
+#brs-app .brs-grid tbody tr:last-child td{border-bottom:0}
+#brs-app .brs-grid th{
+  font-weight:500;font-size:12.5px;background:var(--brs-head);color:var(--brs-muted);
+  padding-block:9px;border-bottom:1px solid var(--brs-stroke);position:sticky;top:0;z-index:2;
+}
+#brs-app .brs-grid td{height:58px;background:var(--brs-surface);transition:background-color .14s ease}
+#brs-app .brs-grid tbody tr:nth-child(even) td{background:var(--brs-row-alt)}
+#brs-app .brs-grid tbody tr:hover td{background:var(--brs-hover)}
+#brs-app .brs-grid .brs-sort{background:none;border:0;color:inherit;padding:0;height:auto;font-weight:500}
+#brs-app .brs-sort .brs-icon{width:13px;color:var(--brs-muted)}
+#brs-app .brs-sort[data-dir=asc] .brs-up,#brs-app .brs-sort[data-dir=desc] .brs-down{fill:var(--brs-link)}
+#brs-app .brs-ident{display:flex;align-items:flex-start;gap:9px}
+#brs-app .brs-mark{display:inline-flex;margin-top:3px;color:var(--brs-muted)}
+#brs-app .brs-ident-body{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;flex:1}
+#brs-app .brs-ident-sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#brs-app .brs-grid .brs-domain{max-width:100%;justify-content:flex-start;white-space:normal;word-break:break-all;text-align:left;font-weight:500;font-size:13.5px;min-height:20px}
+#brs-app .brs-grid .brs-cut{display:block;max-width:100%;overflow:hidden;white-space:nowrap;word-break:normal;text-overflow:ellipsis;text-align:left}
+#brs-app .brs-grid .brs-comment{color:var(--brs-text)}
+#brs-app .brs-grid .brs-orange{color:var(--brs-amber)}
+#brs-app .brs-grid .brs-opts{text-align:right;position:sticky;right:0;box-shadow:-6px 0 8px -6px rgba(15,23,42,.12);white-space:nowrap}
+#brs-app .brs-grid th.brs-opts{background:var(--brs-head);z-index:4}
+#brs-app .brs-opts button.brs-link+button.brs-link:before{content:"";width:1px;background:var(--brs-line);height:12px;margin:0 6px 0 9px}
+#brs-app .brs-config{padding:0 11px;margin-left:10px;height:28px;min-height:28px;color:var(--brs-link);border-color:color-mix(in srgb,var(--brs-green) 55%,var(--brs-stroke));background:var(--brs-tint);font-weight:500}
+#brs-app .brs-config:hover{background:var(--brs-green);border-color:var(--brs-green);color:var(--brs-on-primary);text-decoration:none}
+#brs-app .brs-grid-tail{
+  flex:1;display:flex;align-items:flex-start;justify-content:center;padding:18px 16px;
+  color:var(--brs-muted);font-size:12px;letter-spacing:.2px;user-select:none;
+}
+#brs-app .brs-empty{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:34px 16px;gap:8px;background:var(--brs-surface);
+}
+#brs-app .brs-empty>svg{color:var(--brs-stroke);width:74px;height:60px;margin-bottom:6px}
+#brs-app .brs-empty h3{font-size:15px}
+#brs-app .brs-empty .brs-muted{margin:0 0 4px;max-width:410px}
+/* Elevated Pagination Footer */
+#brs-app .brs-paging{
+  flex:none;background:var(--brs-surface);border:1px solid var(--brs-line);border-radius:6px;
+  padding:9px 16px;box-shadow:var(--brs-shadow);
+}
+#brs-app .brs-system{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--brs-muted);flex-wrap:wrap}
+#brs-app .brs-system span{
+  display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:4px;
+  background:var(--brs-head);border:1px solid var(--brs-line);
+}
+#brs-app .brs-system .brs-icon{width:13px;color:var(--brs-link)}
+#brs-app .brs-pages{gap:6px;flex-wrap:nowrap;font-size:12.5px}
+#brs-app .brs-pages button,#brs-app .brs-pages select{height:30px;font-size:12.5px}
+#brs-app .brs-pages button{
+  padding:0 8px;min-width:30px;background:var(--brs-head);border:1px solid var(--brs-line);border-radius:4px;color:var(--brs-text);
+}
+#brs-app .brs-pages button:hover:not(:disabled){border-color:var(--brs-green);color:var(--brs-link);background:var(--brs-tint)}
+#brs-app .brs-pages button:not(:disabled):active{transform:scale(.93)}
+#brs-app .brs-pages button[aria-current="page"]{
+  background:var(--brs-green);border-color:var(--brs-green);color:var(--brs-on-primary);font-weight:500;
+  box-shadow:0 2px 5px rgba(32,165,58,.24);
+}
+#brs-app .brs-pages select{padding-inline:8px;margin-left:4px;background:var(--brs-field)}
+#brs-app .brs-total{margin-left:4px;color:var(--brs-muted);white-space:nowrap}
+#brs-app .brs-pages .brs-jump{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--brs-muted)}
+#brs-app .brs-pages .brs-jump input[data-jump]{padding:0 6px;width:46px;min-width:0;height:30px;text-align:center}
+/* Detail, Tabs, Forms, SSL, Discovery */
+#brs-app button.brs-back{padding-right:14px;border-right:1px solid var(--brs-line);margin-right:4px}
+#brs-app .brs-detail{display:flex;flex-direction:column;padding:0;overflow:hidden}
+#brs-app .brs-detail>.brs-bar{margin:0;padding:12px 22px;flex:none;background:var(--brs-surface);border-bottom:1px solid var(--brs-line)}
+#brs-app .brs-layout{min-height:0;flex:1;display:grid;grid-template-columns:156px minmax(0,1fr)}
+#brs-app .brs-side{display:flex;flex-direction:column;overflow:auto;background:var(--brs-head);border-right:1px solid var(--brs-line);padding:6px 0 16px}
+#brs-app .brs-side button{justify-content:flex-start;padding:0 22px;height:42px;background:transparent;border-radius:0;border:0;border-left:3px solid transparent;font-size:13.5px;color:var(--brs-text);transition:background .15s ease,color .15s ease,border-color .18s ease,padding-left .14s ease}
+#brs-app .brs-side button:hover{color:var(--brs-link);background:color-mix(in srgb,var(--brs-surface) 55%,transparent)}
+#brs-app .brs-side button:not(:disabled):active{transform:none;padding-left:25px}
+#brs-app .brs-side button[aria-current]{background:var(--brs-body);color:var(--brs-link);border-color:var(--brs-green);font-weight:500}
+#brs-app .brs-main{overflow:auto;min-width:0;padding:20px 24px;overscroll-behavior:contain;background:var(--brs-body)}
+#brs-app .brs-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,26%);gap:26px;align-items:start}
+#brs-app .brs-form{max-width:900px;min-width:0;padding:0}
+#brs-app .brs-caption{font-size:14px;font-weight:500;color:var(--brs-bold);display:flex;align-items:center;gap:8px;margin:4px 0 16px}
+#brs-app .brs-caption:before{content:"";width:3px;height:14px;background:var(--brs-green);border-radius:2px}
+#brs-app .brs-facts{display:grid;grid-template-columns:116px minmax(0,1fr);margin:2px 0 18px;border:1px solid var(--brs-line);border-bottom:0;border-radius:var(--brs-radius);overflow:hidden}
+#brs-app .brs-facts>span,#brs-app .brs-facts>div{border-bottom:1px solid var(--brs-line);padding:9px 14px}
+#brs-app .brs-facts>span{display:flex;align-items:center;background:var(--brs-head);color:var(--brs-muted);border-right:1px solid var(--brs-line)}
+#brs-app .brs-facts>div{word-break:break-word;background:var(--brs-surface)}
+#brs-app .brs-field{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:baseline;gap:5px 16px;margin:0 0 15px}
+#brs-app .brs-field>span{text-align:right;line-height:32px}
+#brs-app .brs-field>small,#brs-app .brs-flow{grid-column:2}
+#brs-app .brs-choice,#brs-app .brs-check{display:inline-flex;align-items:center;gap:7px;line-height:1.55;cursor:pointer}
+#brs-app .brs-choice{padding-block:5px;margin-right:18px}
+#brs-app .brs-check{align-items:flex-start}
+#brs-app .brs-check input{margin-top:3px}
+#brs-app .brs-field input[type=file]{padding:0 8px 0 0!important;height:auto!important;line-height:32px!important;cursor:pointer}
+#brs-app input::file-selector-button{font:inherit;color:var(--brs-text);background:var(--brs-head);border:none;border-right:1px solid var(--brs-stroke);padding:0 12px;line-height:32px;margin-right:12px;cursor:pointer}
+#brs-app .brs-path{display:flex;align-items:stretch;flex:1;min-width:0}
+#brs-app .brs-path input[name]{border-radius:var(--brs-radius) 0 0 var(--brs-radius)!important}
+#brs-app .brs-path button{margin-left:-1px;border-radius:0 var(--brs-radius) var(--brs-radius) 0;padding-inline:11px;background:var(--brs-head)}
+#brs-app .brs-field select{width:100%;max-width:100%}
+#brs-app .brs-field .brs-line{flex-wrap:nowrap;gap:9px;min-width:0}
+#brs-app .brs-segment{display:inline-flex;max-width:100%;flex-wrap:wrap}
+#brs-app .brs-segment button{border-radius:0;margin-left:-1px;padding:0 15px}
+#brs-app .brs-segment button:first-child{border-radius:var(--brs-radius) 0 0 var(--brs-radius);margin-left:0}
+#brs-app .brs-segment button:last-child{border-radius:0 var(--brs-radius) var(--brs-radius) 0}
+#brs-app .brs-segment button[aria-pressed=true]{border-color:var(--brs-green);color:var(--brs-link);background:var(--brs-tint);position:relative;z-index:1;font-weight:500}
+#brs-app .brs-vhost-bar{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px;
+}
+#brs-app .brs-vhost-bar button{height:28px;padding:0 11px;font-size:12.5px;border-radius:4px;background:var(--brs-head);border-color:var(--brs-line)}
+#brs-app .brs-vhost-bar button[aria-pressed=true]{background:var(--brs-green);border-color:var(--brs-green);color:var(--brs-on-primary)}
+/* Domain Manager (BT PHP Style) */
+#brs-app .brs-domain-box{
+  display:flex;gap:12px;align-items:flex-start;padding:14px;background:var(--brs-head);
+  border:1px solid var(--brs-line);border-radius:6px;margin-bottom:14px;
+}
+#brs-app .brs-domain-box textarea{flex:1;min-height:98px;background:var(--brs-field)}
+#brs-app .brs-domain-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 8px;flex-wrap:wrap}
+#brs-app .brs-batch-bar{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;margin-top:8px;
+  background:var(--brs-head);border:1px solid var(--brs-line);border-radius:var(--brs-radius);
+}
+/* SSL Tabs & Editor (BT PHP SSL Style) */
+#brs-app .brs-subtabs{display:flex;align-items:center;gap:24px;border-bottom:1px solid var(--brs-line);margin-bottom:18px}
+#brs-app .brs-subtabs button{
+  height:38px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;
+  padding:0 4px;font-size:14px;color:var(--brs-muted);font-weight:400;
+}
+#brs-app .brs-subtabs button:hover{color:var(--brs-link)}
+#brs-app .brs-subtabs button:not(:disabled):active{transform:translateY(1px)}
+#brs-app .brs-subtabs button[aria-current=page]{color:var(--brs-link);border-color:var(--brs-green);font-weight:500}
+#brs-app .brs-ssl-card{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;
+  padding:14px 18px;margin-bottom:18px;background:var(--brs-head);
+  border:1px solid var(--brs-line);border-radius:6px;
+}
+#brs-app .brs-ssl-item{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px}
+#brs-app .brs-ssl-item>span:first-child{color:var(--brs-muted);flex:none}
+#brs-app .brs-ssl-item>strong{font-weight:500;color:var(--brs-bold)}
+#brs-app .brs-switch{
+  position:relative;display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+}
+#brs-app .brs-switch button{
+  width:40px;height:22px;min-width:40px;padding:0;border-radius:999px;border:0;
+  background:var(--brs-stroke);position:relative;transition:background .18s ease;
+}
+#brs-app .brs-switch button::after{
+  content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.22);transition:transform .22s cubic-bezier(.34,1.3,.64,1),width .14s ease;
+}
+#brs-app .brs-switch button:not(:disabled):active{transform:none}
+#brs-app .brs-switch button:not(:disabled):active::after{width:21px}
+#brs-app .brs-switch button[aria-checked=true]{background:var(--brs-green)}
+#brs-app .brs-switch button[aria-checked=true]::after{transform:translateX(18px)}
+#brs-app .brs-switch button[aria-checked=true]:not(:disabled):active::after{transform:translateX(15px)}
+#brs-app .brs-pem-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:14px 0 16px}
+#brs-app .brs-pem-col{display:flex;flex-direction:column;gap:6px;min-width:0}
+#brs-app .brs-pem-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#brs-app .brs-pem-head label{font-weight:500;color:var(--brs-bold);font-size:13px}
+#brs-app .brs-pem-col textarea{min-height:210px;font-size:12px;line-height:1.5;word-break:break-all}
+#brs-app .brs-ssl-notes{margin-top:16px;padding:12px 16px 12px 28px;background:var(--brs-head);border-radius:6px;border:1px solid var(--brs-line);color:var(--brs-muted);font-size:12.5px}
+#brs-app .brs-ssl-notes li{list-style:disc;line-height:1.85}
+#brs-app .brs-vault-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+#brs-app .brs-vault-bar input[type=search]{flex:1;min-width:180px}
+/* Auto-Discover / Takeover View */
+#brs-app .brs-discover-wrap{display:flex;flex-direction:column;gap:14px;background:var(--brs-canvas);min-height:100%}
+#brs-app .brs-discover-cards{display:grid;grid-template-columns:1fr;gap:12px}
+#brs-app .brs-dcard{
+  background:var(--brs-surface);border:1px solid var(--brs-line);border-radius:6px;
+  padding:14px 18px;box-shadow:var(--brs-shadow);display:flex;flex-direction:column;gap:10px;
+  transition:border-color .16s ease,box-shadow .18s ease,transform .16s ease;
+}
+#brs-app .brs-dcard:hover{border-color:color-mix(in srgb,var(--brs-green) 36%,var(--brs-line));box-shadow:0 4px 12px rgba(15,23,42,.07);transform:translateY(-1px)}
+#brs-app .brs-dcard-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#brs-app .brs-dcard-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#brs-app .brs-dcard-title h3{font-size:14.5px;font-weight:600}
+#brs-app .brs-dcard-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--brs-muted)}
+#brs-app .brs-dcard-sites{
+  padding:10px 12px;background:var(--brs-head);border:1px solid var(--brs-line);border-radius:4px;
+  display:flex;flex-direction:column;gap:8px;
+}
+#brs-app .brs-site-checks{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+/* General shared helpers */
+#brs-app .brs-aside{min-width:0;border-left:1px solid var(--brs-line);padding:2px 0 10px 22px;font-size:12.5px;overflow-wrap:anywhere}
+#brs-app .brs-aside h3{margin:0 0 9px;font-size:13.5px}
+#brs-app .brs-aside p{color:var(--brs-muted);line-height:1.8;margin:0 0 10px}
+#brs-app .brs-aside ol{margin:0 0 16px;padding-left:18px;list-style:decimal}
+#brs-app .brs-aside li{line-height:1.8;list-style:decimal;margin-bottom:7px}
+#brs-app .brs-aside li::marker{color:var(--brs-link)}
+#brs-app .brs-rule{margin:18px 0;border:none;border-top:1px solid var(--brs-line)}
+#brs-app .brs-checklist{padding:10px 14px;background:var(--brs-head);border-radius:4px;margin:8px 0 14px}
+#brs-app .brs-checklist>div{display:flex;align-items:center;gap:7px;margin:5px 0}
+#brs-app .brs-checklist svg{color:var(--brs-link)}
+#brs-app textarea{display:block;color:var(--brs-text);background:var(--brs-field);width:100%;padding:8px 11px;font:13px/1.6 ui-monospace,Consolas,monospace;min-height:74px;border-radius:var(--brs-radius);border:1px solid var(--brs-stroke);resize:vertical;min-width:0}
+#brs-app textarea:focus{border-color:var(--brs-green);outline:0}
+#brs-app .brs-form details{border-top:1px solid var(--brs-line);margin-top:16px}
+#brs-app .brs-form summary{display:list-item;padding:12px 0;color:var(--brs-link);cursor:pointer}
+#brs-app .brs-form summary small{margin-left:8px}
+#brs-app .brs-envrow{display:grid;grid-template-columns:1fr 1.45fr auto;align-items:center;gap:8px;margin-bottom:8px}
+#brs-app .brs-end{margin-top:14px;padding-top:14px;border-top:1px solid var(--brs-line);justify-content:flex-end}
+#brs-app .brs-form .brs-end{margin-top:6px;background:var(--brs-body);padding:12px 0;position:sticky;bottom:-1px;z-index:2}
+#brs-app .brs-confirm{max-width:600px;margin:0 auto;padding-top:20px}
+#brs-app .brs-confirm .brs-field{display:flex;flex-direction:column;align-items:stretch;margin-top:18px}
+#brs-app .brs-help{max-width:820px}
+#brs-app .brs-help h3{margin:18px 0 5px}
+#brs-app .brs-help p{line-height:1.85}
+#brs-app pre{flex:1;min-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;background:var(--brs-head);color:var(--brs-text);border:1px solid var(--brs-line);border-radius:var(--brs-radius);padding:14px;font:12.5px/1.75 ui-monospace,Consolas,monospace}
+#brs-app .brs-log{display:flex;flex-direction:column;min-height:0}
+#brs-app .brs-log pre{margin-top:6px}
+#brs-app .brs-dialog{margin:auto;padding:0;max-width:calc(100% - 24px);width:580px;max-height:calc(100% - 30px);color:var(--brs-text);background:var(--brs-surface);border-radius:6px;border:1px solid var(--brs-line);box-shadow:0 12px 36px #0003}
+#brs-app .brs-dialog[open]{animation:brsDialogIn .18s cubic-bezier(.22,1,.36,1)}
+#brs-app .brs-dialog::backdrop{background:#0005}
+#brs-app .brs-dialog .brs-bar{background:var(--brs-head);margin:0;padding:10px 16px;border-bottom:1px solid var(--brs-line)}
+#brs-app .brs-dialog-body{padding:14px 18px}
+#brs-app .brs-dialog-body .brs-line{flex-wrap:nowrap;margin-bottom:10px}
+#brs-app .brs-dirlist{height:min(34vh,300px);overflow:auto;border:1px solid var(--brs-line);border-radius:var(--brs-radius);padding:4px 0;background:var(--brs-field)}
+#brs-app .brs-dirlist button{width:100%;border:0;justify-content:flex-start;gap:9px;background:none;min-height:34px;height:auto;padding:6px 10px;overflow-wrap:anywhere;white-space:normal;text-align:left}
+#brs-app .brs-dirlist button:hover{background:var(--brs-hover)}
+#brs-app .brs-dirlist .brs-icon{color:#d39b35}
+#brs-app .brs-records{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;margin:12px 0;border:1px solid var(--brs-line);border-radius:6px;overflow:hidden;background:var(--brs-surface)}
+#brs-app .brs-records th,#brs-app .brs-records td{font-weight:400;border-bottom:1px solid var(--brs-line);padding:9px 10px;text-align:left;overflow-wrap:anywhere;transition:background-color .14s ease}
+#brs-app .brs-records tbody tr:last-child td{border-bottom:0}
+#brs-app .brs-records th{background:var(--brs-head);font-weight:500;font-size:12.5px;color:var(--brs-muted)}
+#brs-app .brs-records tbody tr:hover td{background:var(--brs-hover)}
+#brs-app .brs-records :is(th,td):last-child{text-align:right}
+#brs-app .brs-records.brs-wide td:last-child{width:118px}
+#brs-app .brs-settings{max-width:960px}
+#brs-app .brs-settings select{max-width:100%}
+#brs-app .brs-pickerline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#brs-app .brs-pickerline input{flex:1;min-width:120px}
+#brs-app .brs-ssl-items label{display:flex;margin-bottom:9px;overflow-wrap:anywhere}
+#brs-app .brs-file{display:block;color:var(--brs-muted);font-size:12px;line-height:1.5}
+#brs-app .brs-tight{margin-block:0 10px}
+#brs-app .brs-job{max-width:820px;overflow-wrap:anywhere;min-width:0}
+#brs-app .brs-stages{display:flex;flex-wrap:wrap;gap:12px 0;margin:18px 0 20px}
+#brs-app .brs-stages span{border-top:3px solid var(--brs-line);min-width:96px;flex:1;padding:10px 0 0;color:var(--brs-muted)}
+#brs-app .brs-stages .brs-passed{border-color:var(--brs-green);color:var(--brs-link)}
+#brs-app .brs-stages .brs-failed{border-color:var(--brs-danger);color:var(--brs-danger)}
+#brs-app .brs-job pre,#brs-app [data-cargo] pre{min-height:0;max-height:210px;margin:6px 0 14px;padding:8px 12px}
+#brs-app [data-cargo] details{margin:0;border:0}
+#brs-app [data-cargo] summary{font-size:13px;padding:5px 0}
+#brs-app .brs-cargo-kind{color:var(--brs-link);font-weight:500;line-height:32px}
+@container brs-window (max-width:1090px){
+  #brs-app .brs-two{display:block}
+  #brs-app .brs-aside{border-left:0;border-top:1px solid var(--brs-line);margin-top:20px;padding:16px 0 0}
+  #brs-app .brs-layout{grid-template-columns:132px minmax(0,1fr)}
+  #brs-app .brs-side button{padding-inline:16px}
+  #brs-app .brs-main{padding:18px}
+  #brs-app .brs-search{width:190px}
+}
+@media (max-width:820px),(max-height:490px){
+  .layui-layer.brs-layer{width:100vw!important;height:100vh!important;height:100dvh!important;border-radius:0!important}
+  .layui-layer.brs-layer>.layui-layer-setwin .brs-expand{display:none!important}
+}
+@container brs-window (max-width:820px) or (max-height:490px){
+  .layui-layer.brs-layer>.layui-layer-title{padding-inline:16px 54px!important}
+  .layui-layer.brs-layer>.layui-layer-setwin .layui-layer-close{width:42px!important;height:42px!important}
+  #brs-app .brs-view{padding:14px}
+  #brs-app .brs-note{padding:10px 14px}
+  #brs-app .brs-system{display:none}
+  #brs-app .brs-paging{justify-content:flex-end}
+}
+@container brs-window (max-width:800px){
+  #brs-app{font-size:14px}
+  #brs-app .brs-list{padding:12px;gap:10px}
+  #brs-app .brs-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:10px 12px}
+  #brs-app .brs-tools .brs-line:first-child{gap:7px}
+  #brs-app .brs-tools .brs-line:last-child{display:grid;grid-template-columns:1fr 1fr 38px;gap:7px}
+  #brs-app .brs-tools select{width:100%;grid-row:1}
+  #brs-app .brs-search{grid-row:2;grid-column:1/-1;width:100%}
+  #brs-app .brs-tools [data-do=home]{grid-row:1;grid-column:3}
+  #brs-app :is(button,a,select),#brs-app input:not([type=checkbox]):not([type=radio]),#brs-app .brs-tools select{height:38px}
+  #brs-app :is(button,a).brs-link{min-height:32px}
+  #brs-app .brs-grid{border:0;background:transparent;box-shadow:none}
+  #brs-app .brs-grid table{min-width:0;background:transparent;border:0;box-shadow:none}
+  #brs-app .brs-grid :is(table,tbody){display:block;width:100%;font-size:14px}
+  #brs-app .brs-grid :is(thead,colgroup){display:none}
+  #brs-app .brs-grid tbody tr{
+    display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px 10px;
+    padding:12px 14px;margin-bottom:10px;background:var(--brs-surface);
+    border:1px solid var(--brs-line);border-radius:6px;box-shadow:var(--brs-shadow);
+  }
+  #brs-app .brs-grid tbody tr:nth-child(even) td,#brs-app .brs-grid tbody tr:hover td{background:transparent}
+  #brs-app .brs-grid td{display:block;min-width:0;padding:0;height:auto;border:0;align-self:center;background:transparent}
+  #brs-app .brs-grid .brs-mark,#brs-app .brs-pages .brs-jump{display:none}
+  #brs-app .brs-grid .brs-state-cell{justify-self:end}
+  #brs-app .brs-grid td[data-label]{display:flex;align-items:center;font-size:13px}
+  #brs-app .brs-grid td[data-label]::before{content:attr(data-label);margin-right:8px;color:var(--brs-muted);white-space:nowrap;flex-shrink:0}
+  #brs-app .brs-grid .brs-path-cell{grid-column:1/-1;overflow:hidden}
+  #brs-app .brs-grid td.brs-opts{
+    grid-column:1/-1;position:static;box-shadow:none;display:flex;justify-content:flex-end;gap:8px;
+    padding-top:8px;margin-top:4px;border-top:1px solid var(--brs-line);
+  }
+  #brs-app .brs-opts button.brs-link+button.brs-link:before{display:none}
+  #brs-app .brs-opts button.brs-link,#brs-app .brs-config{border:1px solid var(--brs-stroke);border-radius:var(--brs-radius);padding:0 10px;margin:0;min-height:34px}
+  #brs-app .brs-pages{gap:5px}
+  #brs-app .brs-pages button,#brs-app .brs-pages select{height:34px}
+  #brs-app .brs-pages [data-do^="page-"]:not([aria-current]){display:none}
+  #brs-app .brs-layout{display:flex;flex-direction:column}
+  #brs-app .brs-detail>.brs-bar{padding:10px 14px}
+  #brs-app .brs-main{padding:14px;min-height:0;flex:1}
+  #brs-app .brs-detail .brs-side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;flex:none;border-right:0;border-bottom:1px solid var(--brs-line)}
+  #brs-app .brs-detail .brs-side button{height:36px;justify-content:center;padding:0;border-left:none;border-bottom:2px solid transparent;font-size:13px}
+  #brs-app .brs-detail .brs-side button:not(:disabled):active{padding-left:0;transform:scale(.97)}
+  #brs-app .brs-field{grid-template-columns:minmax(0,1fr);gap:5px;margin-bottom:14px}
+  #brs-app .brs-field>span{text-align:left;line-height:22px}
+  #brs-app .brs-field>small,#brs-app .brs-flow{grid-column:1}
+  #brs-app .brs-ssl-card,#brs-app .brs-pem-grid{grid-template-columns:1fr}
+  #brs-app .brs-domain-box{flex-direction:column}
+  #brs-app .brs-facts{grid-template-columns:86px minmax(0,1fr);font-size:13px}
+  #brs-app .brs-records :is(th,td){padding:8px 5px}
+  #brs-app .brs-records.brs-wide td:last-child{width:auto}
+}
+@container brs-window (max-height:510px){
+  #brs-app .brs-list,#brs-app .brs-detail{display:block;overflow:auto}
+  #brs-app .brs-grid,#brs-app .brs-main,#brs-app .brs-side{overflow:visible}
+  #brs-app .brs-grid th{position:static}
+}
+@media (prefers-reduced-motion:reduce){
+  #brs-app *,#brs-app *::before,#brs-app *::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}
+</style>
+<script type="text/javascript">
+(function(){
+  'use strict';
+  const root=document.getElementById('brs-app');
+  const view=root.querySelector('.brs-view'),note=root.querySelector('.brs-note');
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const paths={
+    folder:'M2 6a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v10H2zM2 10h20',
+    full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+    restore:'M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6',
+    cross:'M5 5l14 14M19 5 5 19',
+    help:'M10 14 14 10m-5 0-3 3a4 4 0 0 0 6 6l3-3m0-2 3-3a4 4 0 1 0-6-6L9 8',
+    refresh:'M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5m-5 4a8 8 0 0 0 14 4l2-2m0 5v-5h-5',
+    search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
+    radar:'M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 2a10 10 0 1 0 10 10M12 6a6 6 0 1 0 6 6M12 12l7-7',
+    plus:'M12 5v14M5 12h14',
+    prev:'m15 6-6 6 6 6', next:'m9 6 6 6-6 6', tick:'m4 12 5 5L20 6',
+    pause:'M7 4v16M17 4v16', alert:'M12 5v9m0 4v1',
+    globe:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 0c2.7 2.8 4 6.2 4 10s-1.3 7.2-4 10c-2.7-2.8-4-6.2-4-10s1.3-7.2 4-10ZM2.5 12h19'
+  };
+  function icon(key){
+    const custom={
+      sort:'<path class="brs-up" d="M4 10l8-8 8 8z"/><path class="brs-down" d="M4 14l8 8 8-8z"/>',
+      play:'<path d="M5 2v20l16-10z"/>'
+    };
+    return '<svg class="brs-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+
+      (custom[key]||'<path stroke="currentColor" stroke-width="'+(key==='pause'?4:1.75)+'" stroke-linecap="round" stroke-linejoin="round" fill="none" d="'+paths[key]+'"/>')+'</svg>';
+  }
+  function fitFrame(layer){
+    if(!window.frameElement)return;
+    const host=window.parent;
+    function sync(){
+      const width=Math.min(innerWidth,host.innerWidth);
+      const height=Math.min(innerHeight,host.innerHeight);
+      if(!width||!height)return;
+      const mobile=matchMedia('(pointer:coarse)').matches&&screen.width>0&&screen.width<=820;
+      const zoom=mobile?Math.max(1,width/screen.width):1;
+      const fit=zoom>1||height<innerHeight||width<innerWidth;
+      layer.classList.toggle('brs-fit',fit);
+      if(!fit)return;
+      layer.style.setProperty('--brs-zoom',String(zoom));
+      layer.style.setProperty('--brs-width',width/zoom+'px');
+      layer.style.setProperty('--brs-height',height/zoom+'px');
+    }
+    const cleanup=new MutationObserver(()=>{
+      if(layer.isConnected)return;
+      cleanup.disconnect();
+      host.removeEventListener('resize',sync);
+      window.removeEventListener('resize',sync);
+    });
+    cleanup.observe(layer.parentNode,{childList:true});
+    host.addEventListener('resize',sync);
+    window.addEventListener('resize',sync);
+    sync();
+  }
+  function fitWindow(){
+    const layer=root.closest('.layui-layer');
+    if(!layer){root.style.container="brs-window / size";return;}
+    layer.classList.add('brs-layer');
+    const controls=layer.querySelector('.layui-layer-setwin');
+    if(!controls||controls.querySelector('.brs-expand'))return;
+    fitFrame(layer);
+    const close=controls.querySelector('.layui-layer-close');
+    if(close){
+      close.title='关闭';
+      close.setAttribute('aria-label','关闭');
+      close.innerHTML=icon('cross');
+    }
+    const expand=document.createElement('button');
+    expand.type='button';
+    expand.className='brs-expand';
+    controls.prepend(expand);
+    function resize(full){
+      layer.classList.toggle('brs-max',full);
+      expand.innerHTML=icon(full?'restore':'full');
+      expand.title=full?'还原窗口':'全屏显示';
+      expand.setAttribute('aria-label',expand.title);
+      expand.setAttribute('aria-pressed',String(full));
+    }
+    resize(false);
+    expand.onclick=()=>resize(!layer.classList.contains('brs-max'));
+    layer.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&layer.classList.contains('brs-max')){
+        e.preventDefault();e.stopPropagation();resize(false);expand.focus();
+      }
+    });
+    const title=layer.querySelector('.layui-layer-title');
+    if(title)title.addEventListener('mousedown',e=>e.stopImmediatePropagation(),true);
+  }
+  fitWindow();
+  requestAnimationFrame(fitWindow);
+  const btn=(action,text,cls='',attrs='')=>'<button type="button" class="'+cls+'" data-do="'+action+'" '+attrs+'>'+esc(text)+'</button>';
+  const iconBtn=(action,text,svg,cls='',attrs='')=>'<button type="button" class="'+cls+'" data-do="'+action+'" '+attrs+'>'+icon(svg)+esc(text)+'</button>';
+  const svgButton=(action,title,svg,attrs='')=>'<button type="button" class="brs-iconbtn" title="'+title+'" aria-label="'+title+'" data-do="'+action+'" '+attrs+'>'+icon(svg)+'</button>';
+  const back=()=>'<button type="button" data-do="home" class="brs-link brs-back">'+icon('prev')+'站点列表</button>';
+  const bar=(title,extra='',cls='')=>'<div class="brs-bar '+cls+'"><div class="brs-line brs-grow">'+back()+'<h2 class="brs-grow">'+title+'</h2></div>'+extra+'</div>';
+  const helpButton=()=>'<button type="button" data-do="help" class="brs-link">使用帮助'+icon('help')+'</button>';
+  const states={
+    active:['运行中','brs-good','play'],stopped:['已停止','brs-off','pause'],detached:['已解除托管','',''],
+    pending:['需恢复','brs-warn','alert'],route:['检查代理','brs-warn','alert'],failed:['启动异常','brs-off','alert']
+  };
+  const stateOf=s=>s.pending?'pending':s.mode==='detached'?'detached':!s.route?'route':s.mode==='stopped'?'stopped':s.state==='active'?'active':'failed';
+  function status(s){
+    const [label,cls,glyph]=states[stateOf(s)];
+    return '<span class="brs-state '+cls+'">'+label+(glyph?icon(glyph):'')+'</span>';
+  }
+  let dashboard={sites:[],platform:{}},current=null,busy=false;
+  let webState=null,sslState=null,sslSubTab='current',sslCertCache=null,vaultQuery='',vaultValidOnly=true;
+  let discoverData=null;
+  const list={kind:'all',query:'',state:'',page:1,size:10,sort:'',desc:false};
+  function show(message='',kind=''){
+    note.className='brs-note '+(kind?'brs-'+kind:'');
+    note.hidden=!message;
+    note.innerHTML='<span class="brs-grow">'+esc(message)+'</span>'+(kind==='busy'?'':btn('close','关闭','brs-link'));
+  }
+  function paint(html,cls=''){
+    view.className='brs-view '+cls;
+    view.innerHTML=html;view.scrollTop=0;
+    if(!cls.includes('brs-detail')){
+      view.classList.remove('brs-anim-view');
+      void view.offsetWidth;
+      view.classList.add('brs-anim-view');
+    }
+  }
+  function lock(value){
+    busy=value;
+    view.inert=value;
+    view.setAttribute('aria-busy',String(value));
+  }
+  async function send(data,chunk){
+    const body=new FormData();
+    body.append('options',new Blob([JSON.stringify(data)],{type:'application/json'}),'options.json');
+    if(chunk)body.append('chunk',chunk,'part.bin');
+    const head=document.getElementById('request_token_head');
+    const token=window.vite_public_request_token||(head&&head.getAttribute('token'));
+    if(!token)throw Error('请从宝塔主账号的插件设置打开。');
+    const resp=await fetch('/plugin?action=a&name=rustsite&s=manage',{
+      method:'POST',credentials:'same-origin',headers:{'x-http-token':token,'X-Requested-With':'XMLHttpRequest'},body});
+    if(!resp.ok)throw Error(resp.status===413?'面板限制了上传大小，请检查面板反向代理。':'面板请求失败（HTTP '+resp.status+'），请刷新后重试。');
+    const obj=await resp.json().catch(()=>{throw Error('面板登录已失效或返回内容异常，请重新登录。')});
+    if(!obj.status||!obj.data)throw Error(typeof obj.msg==='string'?obj.msg:'面板没有返回有效结果。');
+    return obj.data;
+  }
+  async function upload(file){
+    const size=file.size,step=2*1024*1024;
+    if(!size||size>256*1024*1024)throw Error('请选择不超过 256 MB 的非空发布文件。');
+    let offset=0,ticket='';
+    while(offset<size){
+      show('正在上传 '+Math.floor(100*offset/size)+'%','busy');
+      const part=await send({op:'upload',ticket,offset,size},file.slice(offset,offset+step));
+      if(part.offset!==Math.min(size,offset+step))throw Error('文件传输不完整，请重试。');
+      offset=part.offset;ticket=part.ticket;
+    }
+    return {ticket,size};
+  }
+  const kindOf=s=>s.kind||'website';
+  const hasWeb=s=>!!s.websites?.length;
+  const website=s=>kindOf(s)==='website'||hasWeb(s);
+  const kindLabel=s=>website(s)?'网站':'服务';
+  const primaryWeb=s=>s.websites?.[0]||null;
+  const siteOf=s=>s.selectedSite||primaryWeb(s);
+  const primaryTitle=s=>primaryWeb(s)?.site||s.domain;
+  const activeSiteName=s=>siteOf(s)?.site||s.domain;
+  const verifyLabels={http:'HTTP 接口',tcp:'TCP 端口',worker:'后台进程'};
+  const ref=op=>({op,domain:current.domain,kind:kindOf(current),revision:current.revision});
+  const field=(title,body,hint='',extra='')=>'<div class="brs-field" '+extra+'><span>'+title+'</span><div class="brs-flow">'+body+'</div>'+(hint?'<small>'+hint+'</small>':'')+'</div>';
+  const checkbox=(name,text,checked=false)=>'<label class="brs-check"><input type="checkbox" name="'+name+'" '+(checked?'checked':'')+'>'+text+'</label>';
+  const caption=text=>'<div class="brs-caption">'+text+'</div>';
+  const fact=(title,body)=>'<span>'+title+'</span><div>'+body+'</div>';
+  const qs=selector=>view.querySelector(selector);
+  const option=(value,label,selected)=>'<option value="'+esc(value)+'"'+(selected===value?' selected':'')+'>'+esc(label)+'</option>';
+  const programDir=s=>s.external?s.entry.split('/').slice(0,-1).join('/'):(s.sourceDir||s.entry||'内置示例');
+  const certText=w=>w.unavailable?'待核对':!w.enabled?'未部署':!w.valid?(w.days<0?'已过期':'待核对'):!w.covered?.includes(w.site)?'域名不匹配':'剩余'+w.days+'天';
+  function allDomainsOf(s){
+    const out=[],seen=new Set();
+    (s.websites||[]).forEach(w=>{
+      const coveredSet=new Set(w.covered||[]);
+      (w.domains||[]).forEach(d=>{
+        const key=d.name.toLowerCase()+':'+(Number(d.port)||80);
+        if(seen.has(key))return;seen.add(key);
+        out.push({name:d.name,port:Number(d.port)||80,site:w.site,siteId:w.siteId,covered:!!(w.valid&&coveredSet.has(d.name.toLowerCase())),digest:w.digest});
+      });
+      (w.aliases||[]).forEach(a=>{
+        if(out.some(x=>x.name.toLowerCase()===a.toLowerCase()))return;
+        const key=a.toLowerCase()+':80';
+        if(seen.has(key))return;seen.add(key);
+        out.push({name:a,port:80,site:w.site,siteId:w.siteId,covered:!!(w.valid&&coveredSet.has(a.toLowerCase())),digest:w.digest});
+      });
+    });
+    return out;
+  }
+  const tabNames={domains:'域名管理',directory:'网站目录',routes:'路由与代理',ssl:'SSL 证书',backups:'站点备份',meta:'到期与备注',info:'运行概况',serviceSettings:'运行设置',publish:'目录与发布',settings:'运行设置',logs:'运行日志'};
+  function vhostPills(tab){
+    const s=current;
+    if(!s.websites||s.websites.length<=1)return '';
+    const active=activeSiteName(s);
+    return '<div class="brs-vhost-bar">'+
+      s.websites.map(w=>'<button type="button" data-do="pick-vhost" data-tab="'+tab+'" data-site="'+esc(w.site)+'" aria-pressed="'+(w.site===active)+'">'+esc(w.site)+'</button>').join('')+'</div>';
+  }
+  function detail(tab,html){
+    const s=current,w=siteOf(s),tabs=['info','logs'];
+    if(!s.pending&&s.mode!=='detached'){
+      if(s.external)tabs.splice(1,0,'serviceSettings');
+      else tabs.splice(1,0,'publish','settings');
+      if(w)tabs.unshift('domains','directory','routes','ssl','backups',...(w.siteId?['meta']:[]));
+      else tabs.unshift('domains');
+    }
+    const menu=tabs.map(key=>btn(key,tabNames[key],'',key===tab?'aria-current="page"':'')).join('');
+    const headTitle=esc(primaryTitle(s))+(s.domain!==primaryTitle(s)?' <span class="brs-pill">'+esc(s.domain)+'</span>':'')+
+      (s.port?' <span class="brs-pill">:'+esc(s.port)+'</span>':'');
+    const existingLayout=qs('.brs-layout');
+    const sameDetail=existingLayout&&view.classList.contains('brs-detail')&&view.dataset.detailKey===s.domain;
+    if(sameDetail){
+      const side=qs('.brs-side');
+      if(side)side.innerHTML=menu;
+      const headH2=qs('.brs-site-bar h2');
+      if(headH2)headH2.innerHTML=headTitle;
+      const st=qs('.brs-site-bar > .brs-state');
+      if(st)st.outerHTML=status(s);
+      const main=qs('.brs-main');
+      if(main){
+        main.className='brs-main '+(tab==='logs'?'brs-log ':'');
+        main.innerHTML=html;main.scrollTop=0;
+        void main.offsetWidth;
+        main.classList.add('brs-anim-tab');
+      }
+    }else{
+      view.dataset.detailKey=s.domain;
+      paint(bar(headTitle,status(s),'brs-site-bar')+'<div class="brs-layout"><nav class="brs-side" aria-label="站点设置">'+menu+
+        '</nav><div class="brs-main '+(tab==='logs'?'brs-log ':'')+'brs-anim-tab">'+html+'</div></div>','brs-detail');
+      view.classList.add('brs-anim-view');
+    }
+    const side=qs('.brs-side'),active=side.querySelector('[aria-current]');
+    if(active)side.scrollLeft=Math.max(0,active.offsetLeft-side.offsetLeft-30);
+  }
+  /* 1 Rust service = 1 row. Never split one running service into multiple duplicate rows. */
+  const siteRows=()=>dashboard.sites.map((s,i)=>{
+    const w=primaryWeb(s),doms=allDomainsOf(s);
+    const totalBackups=(s.websites||[]).reduce((sum,x)=>sum+(x.history?.length||0)+(x.nativeCount||0),0);
+    return {s,i,w,name:primaryTitle(s),doms,totalBackups,edate:w?.edate||'',days:w?.days??-99999,port:s.port||0};
+  }).sort((a,b)=>Number(!a.w)-Number(!b.w)||a.name.localeCompare(b.name,'zh-CN',{numeric:true}));
+  function drawTable(){
+    const query=list.query.trim().toLowerCase();
+    const rows=siteRows().filter(({s,w,name,doms})=>
+      (list.kind==='all'||(list.kind==='website')===!!w)&&(!list.state||stateOf(s)===list.state)&&
+      [name,s.domain,w?.note,programDir(s),s.port,...doms.map(d=>d.name),...(s.websites||[]).map(x=>x.note||'')].join(' ').toLowerCase().includes(query));
+    if(list.sort)rows.sort((a,b)=>{
+      const val=x=>x[list.sort]??x.w?.[list.sort]??x.s[list.sort]??'';
+      return String(val(a)).localeCompare(String(val(b)),'zh-CN',{numeric:true})*(list.desc?-1:1);
+    });
+    const pages=Math.max(1,Math.ceil(rows.length/list.size));
+    list.page=Math.min(pages,Math.max(1,list.page));
+    const start=(list.page-1)*list.size;
+    const slice=rows.slice(start,start+list.size);
+    function sortButton(key,title){
+      const dir=list.sort===key?(list.desc?'desc':'asc'):'';
+      return '<th scope="col" aria-sort="'+(dir?(dir==='asc'?'ascending':'descending'):'none')+'"><button type="button" class="brs-sort" data-dir="'+dir+'" data-do="sort-'+key+'">'+title+icon('sort')+'</button></th>';
+    }
+    const grid=view.querySelector('.brs-grid');
+    let body='';
+    if(rows.length){
+      body='<table aria-label="Rust 站点与服务"><colgroup><col style="width:22%"><col style="width:92px"><col style="width:74px"><col style="width:82px"><col><col style="width:100px"><col style="width:13%"><col style="width:106px"><col style="width:214px"></colgroup>'+
+        '<thead><tr>'+sortButton('name','网站 / 服务名')+'<th>状态</th>'+sortButton('port','端口')+'<th>备份</th><th>运行目录</th>'+sortButton('edate','到期时间')+'<th>备注</th>'+sortButton('days','SSL 证书')+'<th class="brs-opts">操作</th></tr></thead><tbody>';
+      slice.forEach(({s,w,i,name,doms,totalBackups})=>{
+        const dir=s.external?'serviceSettings':'publish',ready=!s.pending&&s.mode!=='detached',live=ready&&s.state==='active';
+        const link=(op,label,cls='')=>btn(op,label,'brs-link '+cls,'title="'+esc(label)+'"');
+        const noteText=w?.note||s.domain;
+        const multiBadge=doms.length>1?btn('domains','共 '+doms.length+' 个域名','brs-pill brs-pill-green','title="'+esc(doms.map(d=>d.name).join('、'))+'"'):'';
+        const subMeta='<div class="brs-ident-sub">'+(w?(s.domain!==name?'<span class="brs-pill">'+esc(s.domain)+'</span>':''):'<span class="brs-pill">服务</span>')+multiBadge+'</div>';
+        const sslOk=w&&w.valid&&w.days>14&&w.covered?.includes(w.site);
+        body+='<tr data-id="'+i+'"><td><div class="brs-ident">'+
+          '<span class="brs-mark" aria-hidden="true">'+icon(w?'globe':'folder')+'</span>'+
+          '<div class="brs-ident-body">'+link(w&&ready?'domains':'info',name,'brs-domain')+subMeta+'</div></div></td>'+
+          '<td class="brs-state-cell"><button type="button" title="查看运行状态" class="brs-link" data-do="info">'+status(s)+'</button></td>'+
+          '<td data-label="端口">'+esc(s.port||'—')+'</td>'+
+          '<td data-label="备份">'+(w&&ready?link('backups',totalBackups?totalBackups+' 份':'无备份',totalBackups?'':'brs-orange'):'—')+'</td>'+
+          '<td data-label="运行目录" class="brs-path-cell">'+link(ready?dir:'info',programDir(s),'brs-cut')+'</td>'+
+          '<td data-label="到期">'+(w&&ready&&w.siteId?link('meta',w.edate&&w.edate!=='0000-00-00'?w.edate:'永久'):'—')+'</td>'+
+          '<td data-label="备注">'+(w?.siteId&&ready?link('meta',noteText,'brs-cut brs-comment'):'<span class="brs-cut" title="'+esc(noteText)+'">'+esc(noteText)+'</span>')+'</td>'+
+          '<td data-label="SSL">'+(w&&ready?link('ssl',certText(w),sslOk?'':'brs-orange'):'—')+'</td>'+
+          '<td class="brs-opts">'+(ready?(w?link('domains','域名'):link('info','状态'))+link('logs','日志')+
+          link(live?'restart':'start',live?'重启':'启动'):link(s.pending?'recover':'restore','恢复管理'))+
+          btn(ready&&w?'domains':'info','设置','brs-config')+'</td></tr>';
+      });
+      body+='</tbody></table>';
+    }else{
+      const first=!dashboard.sites.length;
+      body='<div class="brs-empty"><svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">'+
+        '<rect x="7" y="6" width="60" height="46" rx="4"/><path d="M7 17h60M13 11.5h3m3 0h3m3 0h3M29 27l-7 7 7 7m16-14 7 7-7 7m-6-17-5 20"/>'+
+        '<circle cx="61" cy="48" r="13" fill="var(--brs-surface)"/><path d="M55 48h12m-6-6v12" stroke="var(--brs-green)" stroke-linecap="round"/></svg>'+
+        '<h3>'+(first?'添加或扫描你的 Rust 项目':'没有符合条件的项目')+'</h3>'+
+        '<p class="brs-muted">'+(first?'可以直接「添加站点」从源码或程序部署，也可以点击「扫描接管」自动发现本机正在运行的 Rust 服务。':'换个关键词，或清除筛选条件后再试。')+'</p>'+
+        '<div class="brs-actions">'+(first?iconBtn('discover','扫描并接管本机服务','radar','brs-soft')+btn('help','查看部署教程','brs-link'):btn('clear','清除筛选','brs-link'))+'</div></div>';
+    }
+    grid.innerHTML=body;
+    grid.scrollTop=0;
+    let pager=svgButton('prev','上一页','prev',list.page===1?'disabled':'');
+    const begin=Math.max(1,Math.min(list.page-1,pages-2));
+    for(let i=begin;i<=Math.min(pages,begin+2);i++)pager+=btn('page-'+i,i,'',i===list.page?'aria-current="page"':'');
+    pager+=svgButton('next','下一页','next',list.page===pages?'disabled':'')+
+      '<select aria-label="每页条数" data-page-size>'+[10,20,50,100].map(n=>option(n,n+'条/页',list.size)).join('')+'</select>'+
+      '<span class="brs-total">共 '+rows.length+' 条</span><label class="brs-jump">前往 <input type="number" aria-label="前往页码" data-jump min="1" max="'+pages+'" value="'+list.page+'"> 页</label>';
+    view.querySelector('.brs-pages').innerHTML=pager;
+  }
+  function listPage(){
+    current=null;sslState=null;webState=null;
+    const p=dashboard.platform;
+    const envTags=['Nginx','systemd'].map(name=>'<span>'+name+(p[name.toLowerCase()]?icon('tick'):' 未就绪')+'</span>').join('');
+    const filter=option('','全部状态',list.state)+Object.keys(states).map(k=>option(k,states[k][0],list.state)).join('');
+    const job=dashboard.build;
+    const tools='<div class="brs-tools"><div class="brs-line">'+
+      iconBtn('add','添加站点','plus','brs-primary')+
+      iconBtn('discover','扫描接管','radar','brs-soft','title="自动扫描本机正在运行的 Rust 服务并无损接管"')+
+      (job?btn('build',job.done?'编译任务':'正在编译 · 查看进度',job.done?'':'brs-link'):'')+helpButton()+'</div>'+
+      '<div class="brs-line"><select data-category aria-label="分类">'+[['all','全部分类'],['website','已绑域名'],['project','独立服务']].map(([key,title])=>option(key,title,list.kind)).join('')+'</select>'+
+      '<select aria-label="筛选运行状态" data-filter>'+filter+'</select>'+
+      '<div class="brs-search"><input type="search" aria-label="搜索名称或域名" placeholder="域名、服务名、备注或端口" autocomplete="off" value="'+esc(list.query)+'">'+
+      svgButton('search','搜索','search')+'</div>'+svgButton('home','刷新','refresh')+'</div></div>';
+    const warning=(!p.nginx||!p.systemd)?'<p class="brs-hint brs-bad">请先检查 '+(!p.nginx?'Nginx ':'')+(!p.systemd?'systemd':'')+'，当前环境无法建站。</p>':'';
+    paint(tools+warning+'<div class="brs-grid"></div><div class="brs-paging"><div class="brs-system"><span>宝塔 '+esc(p.panel)+'</span><span>'+esc(p.arch)+'</span>'+envTags+'</div><div class="brs-pages"></div></div>','brs-list');
+    drawTable();
+  }
+  async function home(){
+    dashboard=await send({op:'overview'});
+    listPage();
+  }
+  async function syncCurrent(){
+    dashboard=await send({op:'overview'});
+    const prevSite=current?.selectedSite?.site;
+    const fresh=dashboard.sites.find(x=>x.domain===current.domain);
+    if(fresh)current={...fresh,selectedSite:fresh.websites?.find(w=>w.site===prevSite)||fresh.websites?.[0]};
+  }
+  function filterByInput(){
+    list.query=view.querySelector('[type=search]').value;
+    list.state=view.querySelector('[data-filter]').value;
+    list.page=1;drawTable();
+  }
+  /* Auto-discover & Takeover running Rust services */
+  async function discoverPage(){
+    show('正在扫描服务器中运行的 Rust 程序与关联站点…','busy');
+    discoverData=await send({op:'discover'});
+    show();
+    renderDiscover();
+  }
+  function renderDiscover(){
+    const items=discoverData?.items||[];
+    const pendingCount=items.filter(x=>x.managed==='none'&&x.takeoverable).length;
+    const linkedCount=items.filter(x=>x.managed==='linked').length;
+    const summary='已识别 '+items.length+' 个运行中的 Rust 服务（待接管 '+pendingCount+'，已接管 '+linkedCount+'）。接管不中断当前进程。';
+    let cards='';
+    if(!items.length){
+      cards='<div class="brs-empty"><h3>未检测到运行中的 Rust 服务</h3><p class="brs-muted">当前服务器没有发现正在运行的 Rust 进程。</p>'+btn('add','添加站点','brs-primary')+'</div>';
+    }else{
+      cards='<div class="brs-discover-cards">'+items.map((item,idx)=>{
+        const badge=item.managed==='plugin'?'<span class="brs-pill brs-pill-green">插件托管 · '+esc(item.pluginDomain)+'</span>':
+          item.managed==='linked'?(item.hasNewSites?'<span class="brs-pill brs-pill-warn">发现新站点</span>':'<span class="brs-pill brs-pill-green">已接管</span>'):
+          item.takeoverable?'<span class="brs-pill brs-pill-warn">未接管</span>':'<span class="brs-pill">独立进程</span>';
+        const listen=item.ports?.length?item.ports.map(p=>p.addr+':'+p.port).join('、'):item.sockets?.length?item.sockets.join('、'):'后台进程';
+        const sites=item.discoveredSites||[];
+        let sitePicker='';
+        if(sites.length){
+          const activeSet=new Set(item.managed==='linked'&&item.linkedSites.length?item.linkedSites:sites.map(s=>s.name));
+          sitePicker='<div class="brs-dcard-sites"><div class="brs-site-checks"><small>关联站点：</small>'+sites.map(s=>{
+              const checked=activeSet.has(s.name)||item.hasNewSites;
+              const domNote=s.domains?.length>1?' ('+s.domains.length+')':'';
+              return item.takeoverable?'<label class="brs-check"><input type="checkbox" data-disc-site="'+idx+'" value="'+esc(s.name)+'" '+(checked?'checked':'')+'><span>'+esc(s.name)+esc(domNote)+'</span></label>':
+                '<span class="brs-pill">'+esc(s.name)+esc(domNote)+'</span>';
+            }).join('')+'</div></div>';
+        }
+        const actionBtn=item.takeoverable?(item.managed==='linked'?(sites.length?btn('takeover','同步站点',item.hasNewSites?'brs-primary':'brs-soft','data-disc-idx="'+idx+'"'):'<span class="brs-pill brs-pill-green">已接管</span>'):
+          btn('takeover','接管','brs-primary','data-disc-idx="'+idx+'"')):'<small>'+esc(item.reason)+'</small>';
+        return '<article class="brs-dcard"><div class="brs-dcard-head"><div class="brs-dcard-title"><h3>'+esc(item.service)+'</h3>'+
+          (item.unit?'<span class="brs-pill">'+esc(item.unit)+'</span>':'')+badge+'</div>'+
+          '<div class="brs-actions">'+actionBtn+'</div></div>'+
+          '<div class="brs-dcard-meta"><span>PID '+esc(item.pid)+'</span>'+(item.rss?'<span>内存 '+(item.rss/1048576).toFixed(1)+' MiB</span>':'')+
+          '<span>监听：'+esc(listen)+'</span>'+(item.user?'<span>用户：'+esc(item.user)+'</span>':'')+
+          '<span>程序：'+esc(item.entry)+'</span></div>'+sitePicker+'</article>';
+      }).join('')+'</div>';
+    }
+    paint(bar('扫描接管',iconBtn('discover','重新扫描','refresh'))+
+      '<div class="brs-hint">'+summary+'</div>'+cards,'brs-discover-wrap');
+  }
+  function info(){
+    const s=current,web=website(s),name=kindLabel(s);
+    const rollback=s.previous&&!s.pending&&s.mode!=='detached'?'　'+btn('rollback','恢复上一版','brs-link'):'';
+    const mode=s.check||'http',directory=s.sourceDir||(s.sample?'内置示例':'上传的发布包');
+    const address=mode==='worker'?'常驻进程，无需端口':'127.0.0.1:'+esc(s.port)+(mode==='http'?esc(s.health):'');
+    const doms=allDomainsOf(s);
+    let html=caption(name+'概况')+'<div class="brs-two"><div><div class="brs-facts">'+
+      fact('运行状态',status(s)+(s.pid?'　PID '+esc(s.pid):'')+(s.rss?'　内存 '+(s.rss/1048576).toFixed(1)+' MiB':'')+'　重启 '+(s.restarts||0)+' 次')+
+      (s.external?fact('系统服务',esc(s.unit)):fact('项目目录',esc(directory)))+fact('运行文件',esc(s.entry||'server'))+
+      (doms.length?fact('已绑域名',esc(doms.slice(0,5).map(d=>d.name).join('、'))+(doms.length>5?' 等共 '+doms.length+' 个':'')):'')+
+      (s.cargo?fact('编译目标',esc(s.cargo.target)+'　Release · Linux musl')+
+        fact('Rust 版本',esc(s.cargo.compiler))+
+        fact('Cargo 特性',esc([s.cargo.noDefault?'禁用默认特性':'默认特性',...s.cargo.features].join('，')))+
+        fact('构建指纹','<small>'+esc(s.cargo.fingerprint)+'</small>'):'')+
+      fact('工作目录',esc(s.cwd||'运行文件所在目录'))+
+      fact(verifyLabels[mode],address)+fact('开机启动',s.enabled?'已开启':'已关闭')+
+      (web&&!s.external?fact('前端目录',s.frontend?esc(s.frontend)+'　'+esc(s.prefix)+(s.strip?'（转发时去掉前缀）':'（保留前缀）'):'由 Rust 提供页面和接口'):'')+
+      (s.external?'':fact('当前版本',esc(s.version)+'　<small>'+esc(s.date)+'</small>')+
+      fact('上一版本',esc(s.previous||'暂无')+rollback)+fact('数据目录',esc(s.dataDir)))+
+      (s.sha256?fact('程序 SHA-256','<small>'+esc(s.sha256)+'</small>'):'')+'</div>';
+    if(s.external&&!s.verified)html+='<p class="brs-hint brs-bad">服务或运行文件已变化，操作已暂停。</p>';
+    else if(s.pending)html+='<p class="brs-hint brs-bad">上次操作未完成，请先恢复已保存的配置。</p>'+btn('recover','恢复管理','brs-primary');
+    else if(s.mode==='detached')html+='<p class="brs-hint">当前程序已停止，版本和数据均已保留。</p>'+btn('restore','恢复托管','brs-primary');
+    else{
+      if(web&&!s.route)html+='<p class="brs-hint brs-bad">宝塔网站或代理已变化，请先检查网站设置。</p>';
+      html+='<div class="brs-actions">'+(s.mode==='stopped'||s.state!=='active'?btn('start','启动程序','brs-primary'):btn('restart','重启程序')+btn('stop','停止程序'))+
+        btn('probe','检查运行状态')+(web?'<a href="https://'+esc(primaryTitle(s))+'/" target="_blank" rel="noopener noreferrer">访问网站 ↗</a>':'')+'</div>';
+    }
+    if(s.external){
+      return detail('info',html+'</div><aside class="brs-aside"><h3>系统服务</h3><p>启停和重启作用于 '+esc(s.unit)+'，不改变开机启动设置。</p><p>可在「运行设置」查看发布目录和管理开机启动。</p>'+
+        '<hr class="brs-rule"><h3>移出列表</h3><p>仅从管理列表移除，不停止服务或改动站点配置。</p>'+btn('unlink','移出列表','brs-link brs-danger')+'</aside></div>');
+    }
+    html+='</div><aside class="brs-aside"><h3>日常维护</h3><p>修改项目目录里的文件后，点「目录与发布」重新发布。当前版本不会被直接改写。</p>'+
+      '<p>上传文件、数据库等持久数据请保存在 DATA_DIR。恢复旧版本不会回退这些数据。</p>'+
+      (web?'<hr class="brs-rule"><h3>对外访问</h3><p>请先将域名解析到本机，再到「SSL 证书」绑定或申请 HTTPS。</p>':'<p>本项目未创建宝塔网站，不会绑定域名或添加公网端口。</p>')+
+      (!s.pending&&s.mode!=='detached'?'<hr class="brs-rule">'+btn('detach','解除托管','brs-link brs-danger'):'')+'</aside></div>';
+    detail('info',html);
+  }
+  function envRow(key=''){
+    return '<div class="brs-envrow" data-original="'+esc(key)+'"><input aria-label="变量名" placeholder="变量名" maxlength="63" value="'+esc(key)+'" '+(key?'readonly':'')+'><input type="password" maxlength="4096" autocomplete="new-password" aria-label="变量值" placeholder="'+(key?'已保存，留空保留原值':'变量值')+'">'+btn('remove','移除','brs-link brs-danger')+'</div>';
+  }
+  const input=(key,title,value='',extra='')=>'<input name="'+key+'" aria-label="'+title+'" value="'+esc(value)+'" '+extra+'>';
+  const radio=(name,value,label,selected)=>'<label class="brs-choice"><input type="radio" name="'+name+'" value="'+value+'" '+(selected===value?'checked':'')+'>'+label+'</label>';
+  const items=(map,value)=>Object.keys(map).map(k=>option(k,map[k],value)).join('');
+  let fileInfo=null,selectedUpload=null;
+  function form(op,kind){
+    const add=op==='create',edit=op==='settings',web=add?kind==='website':website(current);
+    const s=add?{env:[],args:[],check:'http',boot:true}:current;
+    const source=add||s.sourceDir?'directory':'upload';
+    fileInfo=null;selectedUpload=null;
+    let html='<div class="brs-two"><form class="brs-form" data-op="'+op+'" data-kind="'+(web?'website':'project')+'" autocomplete="off">';
+    if(add){
+      html+=caption('基本信息')+field('访问方式','<div class="brs-segment">'+btn('add','绑定域名','','aria-pressed="'+web+'"')+btn('add-project','暂不绑定','','aria-pressed="'+!web+'"')+'</div>',
+        web?'绑定域名，自动创建宝塔网站和反向代理。':'无需域名。HTTP 程序启动后也可以在设置中绑定。')+
+        field(web?'网站域名':'项目名称',input('domain',web?'网站域名':'项目名称','','required autocapitalize="off" spellcheck="false" maxlength="'+(web?180:48)+'" placeholder="'+(web?'例如 shop.example.com':'例如 order-api')+'"'),
+        web?'填写未在宝塔建站的域名。建好后可在「域名管理」继续添加多域名。':'支持中文、字母、数字、横线与下划线。');
+    }
+    if(!edit){
+      if(!add)html+=caption('发布新版本')+'<p class="brs-hint">当前运行 '+esc(s.entry||'server')+'。发布将短暂重启，检查失败时自动恢复。原目录的改动需重新发布才会生效。</p>';
+      html+=field('程序来源',radio('source','directory','服务器目录',source)+radio('source','upload','上传发布包',source)+
+          (add&&dashboard.platform.sample?radio('source','welcome','内置示例',source):''))+
+        '<section data-source="directory">'+field('项目目录','<div class="brs-line"><div class="brs-path">'+
+          input('sourceDir','项目目录',s.sourceDir||'','placeholder="/www/wwwroot/my-app" spellcheck="false"')+
+          svgButton('folder','选择项目目录','folder')+'</div>'+btn('scan','识别程序')+'</div>',
+          '选择含 Cargo.toml 的 Rust 源码目录，或已编译的程序目录。手填路径后点「识别程序」。')+'</section>'+
+        '<section data-source="upload">'+field('发布文件','<div class="brs-line"><input aria-label="发布文件" type="file" name="bundle">'+btn('scan','识别程序')+'</div>',
+          '选择 Linux '+esc(dashboard.platform.arch)+' 程序或 ZIP，最多 256 MB。点「识别程序」后上传并读取目录。')+'</section>'+
+        '<section data-source="welcome">'+field('运行文件','<div class="brs-hint brs-tight">内置 Rust HTTP 示例，可直接启动。稍后可在「目录与发布」换成自己的程序。</div>')+'</section>'+
+        '<section data-files>'+field('运行文件','<select name="entry" aria-label="运行文件"></select><small data-recognition></small>','','data-target')+
+        '<section data-cargo hidden>'+field('编译方式','<div class="brs-cargo-kind">Cargo · Release　<span class="brs-muted">Linux x86_64 · musl</span></div>'+
+          '<div class="brs-muted" data-lock></div><details><summary data-count></summary><pre data-files-list></pre></details>')+'</section>'+
+        (web?field('网站内容','<select name="layout" aria-label="网站内容">'+items({single:'由 Rust 提供页面与接口',split:'静态前端 + Rust 接口'},s.frontend?'split':'single')+'</select>')+
+          '<section data-split>'+field('前端目录','<select name="frontend" aria-label="前端目录"></select>',
+            '仅选择可公开的构建目录，必须有 index.html。请勿包含配置、密钥或业务数据。')+
+          field('接口前缀',input('prefix','接口前缀',s.prefix||'/api','maxlength="80"'),'例如 /api，只有该路径和下级路径转发到 Rust。')+
+          field('转发方式',checkbox('strip','转发时去掉接口前缀',s.strip)+'<br>'+checkbox('spa','支持单页应用路由刷新',s.spa!==false))+'</section>':'')+
+          field('运行确认',checkbox('trusted','<span data-trust>我信任该程序及资源，允许在服务器上运行。</span>'))+'</section>';
+    }else{
+      html+=caption('运行设置')+field('运行文件','<div>'+esc(s.entry||'server')+'　'+btn('publish','更换程序','brs-link')+'</div>');
+    }
+    if(!web)html+=field('运行检查','<select name="check" aria-label="运行检查">'+items(verifyLabels,s.check||'http')+'</select><small data-check-tip></small>');
+    html+='<details '+(edit?'open':'')+'><summary>运行参数<small>工作目录、端口、启动参数、环境变量、进程管理</small></summary>'+
+      (!edit?field('Cargo 特性',input('features','Cargo 特性',(s.cargo?.features||[]).join(', '),'placeholder="可选，例如 tls, sqlite"')+
+        checkbox('noDefault','禁用默认特性',s.cargo?.noDefault),'多个特性用逗号分隔。没有特殊要求请保留默认设置。','data-features hidden'):'')+
+      (!edit?field('版本名称',input('version','版本名称','','maxlength="48" placeholder="默认使用发布说明或发布时间"')):'')+
+      field('工作目录',input('cwd','工作目录',s.cwd||'','list="brs-folders" placeholder="默认为运行文件所在目录"')+'<datalist id="brs-folders"></datalist>',
+        '填写相对路径。程序需要从项目根目录读取配置时，填一个英文句点（.）。')+
+      field('本机端口',input('port','本机端口',s.port||'','type="number" min="1024" max="65535" placeholder="自动分配"'),'程序应监听 127.0.0.1，PORT 和 BIND_ADDR 自动传入。','data-port')+
+      field('检查路径',input('health','检查路径',edit?s.health:'','maxlength="181" placeholder="'+esc(s.health||'/')+'"'),'启动后请求此路径，返回 200 至 399 即通过。例如 /health。','data-http')+
+      field('启动参数','<textarea name="args" aria-label="启动参数" rows="3" placeholder="--port&#10;{port}">'+esc((s.args||[]).join('\n'))+'</textarea>',
+        '每行一个参数，{port} 自动替换为端口。无需写程序名，密钥请改用环境变量。')+
+      field('环境变量','<div class="brs-variables">'+s.env.map(envRow).join('')+'</div>'+btn('variable','＋ 添加变量','brs-link'),
+        '可按需设置 RUST_LOG 或 RUST_BACKTRACE。已保存的值留空不变。')+
+      '<hr class="brs-rule">'+caption('进程管理')+
+      field('开机启动',checkbox('boot','服务器重启后自动运行',s.boot!==false))+
+      field('重启策略','<select name="restart" aria-label="重启策略">'+items({'on-failure':'异常退出时重启',always:'退出后总是重启',no:'退出后不重启'},s.restart||'on-failure')+'</select>')+
+      field('内存上限',input('memory','内存上限',s.memory||'','type="number" min="16" max="1048576" placeholder="MiB，留空不限"'))+
+      field('CPU 配额',input('cpu','CPU 配额',s.cpu||'','type="number" min="1" max="6400" placeholder="100 表示 1 核，留空不限"'))+'</details>'+
+      '<div class="brs-actions brs-end">'+btn(add?'home':'info','取消')+'<button type="submit" class="brs-primary">'+(add?'创建并启动':edit?'保存并重启':'发布并启动')+'</button></div></form>'+
+      '<aside class="brs-aside"><h3>'+(edit?'修改前须知':'部署指引')+'</h3>'+
+      (edit?'<p>保存会重启当前程序。检查失败时，插件会尝试恢复原配置。</p><p>启动参数会显示在进程信息中。密码和连接串请使用环境变量。</p>':
+       '<ol><li>'+(web?'准备一个域名，解析到这台服务器。':'为服务取名，选择运行检查方式。')+'</li><li>选择程序目录或上传发布包。'+(add?'第一次可以先选「内置示例」。':'')+'</li><li>确认运行文件，采用默认配置启动。'+(web?'运行后到「SSL 证书」绑定或申请 HTTPS。':'在运行日志中确认业务状态。')+'</li></ol>')+
+      '<hr class="brs-rule"><h3>运行环境</h3><div class="brs-checklist"><div>Linux '+esc(dashboard.platform.arch)+'</div><div>'+(dashboard.platform.systemd?icon('tick'):'未就绪')+' systemd 进程管理</div>'+
+      (web?'<div>'+(dashboard.platform.nginx?icon('tick'):'未就绪')+' Nginx 反向代理</div>':'')+'</div>'+
+      '<p>选择 Cargo 源码后将通过已配置的远程构建节点编译，校验通过后自动启动。</p></aside></div>';
+    if(add)paint(bar(esc(web?'添加站点':'添加项目'),helpButton())+html);
+    else detail(op,html);
+    syncForm(true);
+    if(add&&root.clientWidth>800)requestAnimationFrame(()=>qs('[name=domain]')?.focus());
+  }
+  function sourceKind(f,info){
+    const cargo=!!info?.cargo;
+    qs('[data-cargo]').hidden=qs('[data-features]').hidden=!cargo;
+    qs('[data-target]>span').textContent=cargo?'启动目标':'运行文件';
+    f.elements.entry.setAttribute('aria-label',cargo?'启动目标':'运行文件');
+    qs('[data-trust]').textContent=cargo?'我已核对文件清单，信任源码和依赖，允许发送至远程构建节点编译并运行产物。':'我信任该程序及资源，允许在服务器上运行。';
+    const submit=f.querySelector('[type=submit]');
+    submit.textContent=cargo?(f.dataset.op==='create'?'编译并启动':'编译并发布'):(f.dataset.op==='create'?'创建并启动':'发布并启动');
+    submit.disabled=cargo&&!info.builder;
+    if(cargo){
+      qs('[data-lock]').textContent=info.locked?'已识别 Cargo.lock，按锁定版本编译。':'未找到 Cargo.lock，将在临时目录解析依赖。建议正式发布时提供锁文件。';
+      qs('[data-count]').textContent='查看将发送的 '+info.files.length+' 个文件'+(info.skipped?'（已跳过 '+info.skipped+' 项）':'');
+      qs('[data-files-list]').textContent=info.files.join('\n');
+    }
+  }
+  function syncForm(reset=false){
+    const f=qs('form[data-op]'),fields=f.elements;
+    const source=fields.source&&fields.source.value,sample=source==='welcome';
+    if(source){
+      f.querySelectorAll('[data-source]').forEach(x=>x.hidden=x.dataset.source!==source);
+      qs('[data-files]').hidden=sample;
+      if(reset){
+        fileInfo=null;selectedUpload=null;
+        sourceKind(f,null);
+        fields.entry.innerHTML=option('','先选择目录或发布包，再识别程序','');
+        fields.entry.disabled=true;
+        fields.trusted.checked=false;
+        qs('[data-recognition]').textContent='';
+        qs('#brs-folders').innerHTML='';
+        if(fields.frontend)fields.frontend.innerHTML=option('','请先识别程序','');
+      }
+      if(fields.layout)qs('[data-split]').hidden=fields.layout.value!=='split';
+    }
+    const check=fields.check;
+    if(check){
+      check.disabled=sample;
+      if(sample)check.value='http';
+      qs('[data-check-tip]').textContent=({http:'适合 Web API，检查 HTTP 返回状态。',tcp:'适合非 HTTP 服务，检查程序是否在指定端口监听。',worker:'适合消费者等常驻进程，不分配端口。启动后检查进程持续存活。'})[check.value];
+    }
+    const mode=check?check.value:'http';
+    qs('[data-port]').hidden=fields.port.disabled=mode==='worker';
+    qs('[data-http]').hidden=fields.health.disabled=mode!=='http';
+  }
+  async function inspectFiles(retryEntry=''){
+    const f=qs('form[data-op]'),fields=f.elements;
+    const local=fields.source.value==='directory';
+    const dir=fields.sourceDir.value.trim();
+    const file=fields.bundle.files[0];
+    if(local&&!dir)return picker('');
+    if(!local&&!file)throw Error('请先选择要上传的 Linux 程序或 ZIP 文件。');
+    syncForm(true);
+    if(!local)selectedUpload=await upload(file);
+    show('正在识别程序和前端资源…','busy');
+    const info=await send(Object.assign({op:'inspect'},local?{sourceDir:dir}:selectedUpload));
+    fileInfo=info;
+    sourceKind(f,info);
+    const last=retryEntry||(info.cargo?current?.cargo?.target:current?.entry);
+    const entry=info.entries.includes(last)?last:info.entry;
+    fields.entry.innerHTML=(entry?'':option('',info.cargo?'请选择要编译并运行的程序':'请选择运行文件',''))+
+      info.entries.map(v=>option(v,info.cargo?v.split('/')[1]+'　·　'+info.targets[v]+'　('+v.split('/')[0]+')':v,entry)).join('');
+    fields.entry.disabled=false;
+    qs('#brs-folders').innerHTML=['.',...info.dirs].map(v=>option(v,v,'')).join('');
+    qs('[data-recognition]').textContent=info.cargo?'已识别 Rust 源码，找到 '+info.entries.length+' 个可执行目标。'+(entry?'':'请选择需要启动的程序。'):
+      '找到 '+info.entries.length+' 个程序'+(info.skipped?'，已跳过 '+info.skipped+' 个隐藏项或缓存目录':'')+'。';
+    if(fields.frontend){
+      const front=info.fronts.includes(current?.frontend)?current.frontend:info.fronts.length===1?info.fronts[0]:'';
+      fields.frontend.innerHTML=option('',info.fronts.length?'请选择前端目录':'没有包含 index.html 的子目录',front)+info.fronts.map(v=>option(v,v,front)).join('');
+    }
+    if(!fields.args.value&&info.args.length)fields.args.value=info.args.join('\n');
+    if(!fields.version.value&&info.version)fields.version.value=info.version;
+    if(!fields.health.value&&info.health)fields.health.placeholder=info.health;
+    if(info.cargo&&!info.builder)throw Error('已识别源码。当前面板未配置构建机，请联系管理员，或改选成品目录。');
+    show();
+  }
+  async function picker(path){
+    let box=qs('.brs-dialog');
+    const data=await send({op:'browse',path});
+    if(!box){
+      box=document.createElement('dialog');
+      box.className='brs-dialog';
+      box.setAttribute('aria-label','选择项目目录');
+      box.onclose=()=>box.remove();
+      view.appendChild(box);
+    }
+    box.innerHTML='<div class="brs-bar"><h3>选择项目目录</h3>'+svgButton('cancel-dir','关闭选择','cross')+'</div>'+
+      '<div class="brs-dialog-body"><div class="brs-line">'+btn('dir','上一级','','data-path="'+esc(data.parent)+'" '+(path?'':'disabled'))+
+        '<span class="brs-grow">'+esc(data.path||'可用位置')+'</span></div>'+
+        '<div class="brs-line"><input aria-label="筛选目录" name="dirQuery" placeholder="查找当前目录下的文件夹"></div>'+
+        '<div class="brs-dirlist">'+data.items.map(item=>'<button type="button" data-do="dir" data-path="'+esc(item)+'">'+icon('folder')+esc(path?item.split('/').pop():item)+'</button>').join('')+
+        '<p class="brs-muted" '+(data.items.length?'hidden':'')+'>'+(data.items.length?'没有匹配的目录':'没有可进入的子目录')+'</p></div>'+
+        '<p class="brs-muted">进入存放程序的文件夹后点「选择此目录」。运行文件将在下一步识别。</p>'+
+        '<div class="brs-actions brs-end">'+btn('cancel-dir','取消')+btn('use-dir','选择此目录','brs-primary','data-path="'+esc(data.path)+'" '+(data.selectable?'':'disabled'))+'</div></div>';
+    if(!box.open)box.showModal();
+  }
+  function help(){
+    paint(bar('使用帮助')+'<div class="brs-help">'+
+      '<h3>扫描接管</h3><p>点击「扫描接管」自动识别服务器运行中的 Rust systemd 服务、监听端口及关联 Nginx 站点，无损纳入管理。</p>'+
+      '<h3>部署项目或网站</h3><p>支持服务器目录（含 Cargo.toml 源码或已编译 Linux 程序）、上传发布包及内置示例。独立服务不绑定域名，也可随时在「域名管理」中绑定或移除域名。</p>'+
+      '<h3>域名管理</h3><p>支持批量添加域名、通配符域名（*.example.com）、自定义端口（example.com:8080）及单个/批量删除，所有绑定域名均可移除。</p>'+
+      '<h3>SSL 证书</h3><p>支持直接编辑保存 KEY/PEM、强制 HTTPS 开关、ACME 续签、关闭 SSL、Let’s Encrypt 免费证书申请及从宝塔证书夹一键部署。</p>'+
+      '<h3>版本与日志</h3><p>在「运行设置」调整参数和资源限制，发布失败自动回退，持久数据存放于 DATA_DIR。</p></div>');
+  }
+  const native='<a href="/site/php" target="_blank" rel="noopener noreferrer" class="brs-link">宝塔网站列表 ↗</a>';
+  const hints=items=>'<aside class="brs-aside"><h3>说明</h3>'+items.map(x=>'<p>'+x+'</p>').join('')+'</aside>';
+  const submitBtn=text=>'<button type="submit" class="brs-primary">'+text+'</button>';
+  async function serviceSettings(){
+    const data=await send(ref('serviceSettings')),r=data.releases;
+    let html=caption('运行目录')+'<div class="brs-facts">'+fact('服务名',esc(current.unit))+fact('启动文件',esc(current.entry))+
+      fact('当前实际目录',esc(data.directory))+fact('工作目录',esc(current.cwd))+fact('开机启动',(data.enabled?'已开启':'已关闭')+'　'+
+      btn('boot',data.enabled?'关闭自启':'开启自启','brs-link','data-enable="'+(!data.enabled)+'"'))+'</div>';
+    html+=r.length?caption('选择已发布的目录')+'<table class="brs-records"><thead><tr><th>可用目录</th><th style="width:96px">操作</th></tr></thead><tbody>'+
+      r.map(v=>'<tr><td>'+esc(v.path)+'</td><td>'+(v.active?'<span class="brs-pill brs-pill-green">当前使用</span>':btn('switchRelease','切换','brs-link','data-path="'+esc(v.path)+'"'))+'</td></tr>').join('')+'</tbody></table>':
+      '<p class="brs-hint">当前服务未检测到可切换的发布目录。</p>';
+    detail('serviceSettings','<div class="brs-two"><div class="brs-settings">'+html+'</div>'+hints(['切换目录将重启服务，检查失败时自动切回原目录。'])+'</div>');
+  }
+  /* Universal Baota-Style Domain Manager: full-width, zero custom labels, every domain deletable */
+  async function domainsPage(){
+    await syncCurrent();
+    const s=current,allDoms=allDomainsOf(s),primaryW=primaryWeb(s);
+    const canBind=(s.port>0)&&(!s.external?s.check==='http':true);
+    let html='<div class="brs-settings">';
+    if(canBind){
+      html+='<form data-web="bind"><div class="brs-domain-box"><textarea aria-label="添加域名" name="alias" rows="4" required placeholder="如需绑定外网，请换行填写，每行一个域名，默认 80 端口&#10;例如：example.com&#10;泛解析添加方法：*.example.com&#10;自定义端口格式：example.com:8080"></textarea>'+
+        submitBtn('添加')+'</div></form>';
+    }else{
+      html+='<p class="brs-hint">当前服务未监听 HTTP 端口，无法绑定域名。</p>';
+    }
+    const httpsText=primaryW?(primaryW.enabled?'已开启':'未开启'):'未开启';
+    html+='<div class="brs-domain-bar"><div class="brs-line"><strong>域名管理</strong><small>共 '+allDoms.length+' 个</small></div>'+
+      '<div class="brs-line"><small>HTTPS 端口：'+httpsText+'</small>'+(primaryW?btn('ssl','SSL 设置','brs-link'):'')+'</div></div>';
+    html+='<table class="brs-records"><thead><tr><th style="width:36px">'+(allDoms.length?'<input type="checkbox" data-dom-all aria-label="全选">':'')+'</th>'+
+      '<th>域名</th><th style="width:90px">端口</th><th style="width:90px">操作</th></tr></thead><tbody>'+
+      (allDoms.length?allDoms.map(d=>{
+        const href=(d.covered?'https':'http')+'://'+(d.name.startsWith('*.')?d.name.slice(2):d.name)+(d.port&&d.port!==80?':'+d.port:'')+'/';
+        return '<tr><td><input type="checkbox" data-dom-check data-alias="'+esc(d.name)+'" data-port="'+d.port+'" data-site="'+esc(d.site)+'" aria-label="选择 '+esc(d.name)+'"></td>'+
+          '<td><a class="brs-link" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(d.name)+'</a></td>'+
+          '<td>'+esc(d.port)+'</td>'+
+          '<td>'+btn('unbind','删除','brs-link brs-danger','data-alias="'+esc(d.name)+'" data-port="'+d.port+'" data-site="'+esc(d.site)+'"')+'</td></tr>';
+      }).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--brs-muted);padding:26px">暂无绑定域名</td></tr>')+'</tbody></table>';
+    if(allDoms.length){
+      html+='<div class="brs-batch-bar"><label class="brs-check"><input type="checkbox" data-dom-all><span>全选</span></label>'+
+        btn('batch-unbind','批量删除','brs-danger','data-batch-btn disabled')+'</div>';
+    }
+    detail('domains',html+'</div>');
+  }
+  /* Clean Official Baota-Style SSL Manager */
+  async function sslPage(subTab){
+    if(!hasWeb(current))return domainsPage();
+    if(subTab)sslSubTab=subTab;
+    const site=activeSiteName(current);
+    sslState=await send({...ref('sslGet'),site});
+    webState=sslState;
+    if(sslSubTab==='vault'&&(!sslCertCache||sslCertCache.site!==site)){
+      sslCertCache=await send({...ref('sslCerts'),site});
+    }
+    renderSsl();
+  }
+  function renderSsl(){
+    const d=sslState,name=d.site,tab=sslSubTab;
+    const subNav='<div class="brs-subtabs" role="tablist">'+
+      btn('ssl-tab-current','当前证书 -['+(d.enabled?'已部署SSL':'未部署')+']','',tab==='current'?'aria-current="page"':'')+
+      btn('ssl-tab-free','免费证书','',tab==='free'?'aria-current="page"':'')+
+      btn('ssl-tab-vault','证书夹','',tab==='vault'?'aria-current="page"':'')+'</div>';
+    let inner='';
+    if(tab==='current'){
+      const issuerType=d.enabled?(d.issuerO||'自定义证书'):'未部署';
+      const brand=d.enabled?(d.issuer||'—'):'—';
+      const sanText=d.san?.length?(d.san.length>6?d.san.slice(0,5).join('、')+' 等共 '+d.san.length+' 个':d.san.join('、')):'—';
+      const expiryBadge=d.enabled?(d.valid?(d.days>14?'<span class="brs-pill brs-pill-green">剩余 '+d.days+' 天</span>':'<span class="brs-pill brs-pill-warn">剩余 '+d.days+' 天</span>'):'<span class="brs-pill brs-pill-bad">已过期</span>'):'';
+      const covHtml=!d.enabled?'<span class="brs-muted">未部署</span>':
+        (!d.uncovered?.length?'<span class="brs-pill brs-pill-green">已覆盖</span>':'<span class="brs-pill brs-pill-warn">未覆盖：'+esc(d.uncovered.join('、'))+'</span>');
+      const canForce=d.canToggleHttps&&(d.forced||(d.enabled&&d.valid&&!d.uncovered?.length));
+      inner+='<div class="brs-ssl-card">'+
+        '<div class="brs-ssl-item"><span>证书分类：</span><strong>'+esc(issuerType)+'</strong></div>'+
+        '<div class="brs-ssl-item"><span>证书品牌：</span><strong>'+esc(brand)+'</strong></div>'+
+        '<div class="brs-ssl-item"><span>认证域名：</span><strong title="'+esc((d.san||[]).join('、'))+'">'+esc(sanText)+'</strong></div>'+
+        '<div class="brs-ssl-item"><span>到期时间：</span><strong>'+esc(d.expiry||'—')+'</strong> '+expiryBadge+'</div>'+
+        '<div class="brs-ssl-item"><span>强制HTTPS：</span><span class="brs-switch"><button type="button" role="switch" aria-checked="'+Boolean(d.forced)+'" data-do="https" '+(canForce?'':'disabled')+'></button><small>'+(d.forced?'已开启':'已关闭')+'</small></span></div>'+
+        '<div class="brs-ssl-item"><span>域名覆盖：</span>'+covHtml+'</div></div>';
+      if(!d.certOwned){
+        inner+='<p class="brs-hint">当前证书路径由其他站点共享（'+esc(d.certDir)+'），请至对应站点管理。</p>';
+      }else if(!d.canModifyCert){
+        inner+='<p class="brs-hint">当前 Nginx 配置文件包含多个虚拟主机且未配置独立 SSL，请在配置文件中处理。</p>';
+      }else{
+        inner+='<form data-web="sslSave"><div class="brs-pem-grid">'+
+          '<div class="brs-pem-col"><div class="brs-pem-head"><label for="brs-ssl-key">密钥 (KEY)</label>'+
+          '<button type="button" class="brs-link" data-do="pick-key-file">导入</button><input type="file" accept=".key,.pem,.txt" data-file-target="key" hidden></div>'+
+          '<textarea id="brs-ssl-key" name="key" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----">'+esc(d.key||'')+'</textarea></div>'+
+          '<div class="brs-pem-col"><div class="brs-pem-head"><label for="brs-ssl-csr">证书 (PEM格式)</label>'+
+          '<button type="button" class="brs-link" data-do="pick-csr-file">导入</button><input type="file" accept=".pem,.crt,.cer,.txt" data-file-target="csr" hidden></div>'+
+          '<textarea id="brs-ssl-csr" name="csr" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----">'+esc(d.csr||'')+'</textarea></div></div>'+
+          '<div class="brs-actions">'+submitBtn('保存')+
+          (d.enabled&&d.acmeOrder?btn('ssl-renew','续签证书','brs-soft'):'')+
+          (d.enabled&&d.csr?btn('ssl-download','下载证书'):'')+
+          (d.canClose?btn('ssl-close','关闭SSL','brs-danger'):'')+
+          '</div></form>';
+      }
+      inner+='<ul class="brs-ssl-notes"><li>粘贴或导入 *.key 与 *.pem 内容，点击「保存」即可部署或更新。</li>'+
+        '<li>PEM 格式证书 = 域名证书 (.crt) + 根/中间证书链 (fullchain.pem)。</li>'+
+        '<li>如开启后无法使用 HTTPS 访问，请检查安全组与防火墙是否放行 443 端口。</li></ul>';
+    }else if(tab==='free'){
+      if(!d.canIssue){
+        inner+='<p class="brs-hint">当前配置包含多个虚拟主机，请使用「当前证书」或「证书夹」部署。</p>';
+      }else{
+        const names=[...new Set(d.domains.map(x=>x.name))];
+        inner+='<form data-web="issue"><div class="brs-ssl-items">'+names.map(dom=>{
+            const wild=dom.startsWith('*.');
+            return '<label class="brs-check"><input type="checkbox" name="certDomain" value="'+esc(dom)+'" '+(wild?'disabled':'checked')+'>'+
+              '<span>'+esc(dom)+(wild?' <small>（泛域名不支持 HTTP 验证）</small>':'')+'</span></label>';
+          }).join('')+'</div>'+
+          checkbox('consent','确认域名已解析到本机且 80 端口可访问，申请并部署 Let’s Encrypt 证书。')+
+          '<div class="brs-actions" style="margin-top:14px">'+submitBtn('申请并部署')+'</div></form>';
+      }
+    }else{
+      inner+='<div class="brs-vault-bar"><input type="search" data-vault-search placeholder="搜索域名或颁发机构" value="'+esc(vaultQuery)+'">'+
+        '<label class="brs-check"><input type="checkbox" data-vault-valid '+(vaultValidOnly?'checked':'')+'><span>仅看有效证书</span></label>'+
+        btn('ssl-vault-refresh','刷新')+'</div>';
+      inner+='<table class="brs-records"><thead><tr><th>认证域名</th><th style="width:140px">颁发机构</th><th style="width:145px">到期时间</th><th style="width:84px">操作</th></tr></thead><tbody data-vault-rows>'+
+        vaultRowsHtml(d)+'</tbody></table>';
+    }
+    detail('ssl',vhostPills('ssl')+subNav+'<div class="brs-settings brs-anim-sub">'+inner+'</div>');
+  }
+  function vaultRowsHtml(d){
+    const certs=(sslCertCache?.certs||[]).filter(c=>(!vaultValidOnly||c.valid)&&
+      (!vaultQuery.trim()||[c.subject,...c.dns,c.issuerO,c.ps].join(' ').toLowerCase().includes(vaultQuery.trim().toLowerCase())));
+    if(!certs.length)return '<tr><td colspan="4" style="text-align:center;color:var(--brs-muted);padding:24px">暂无证书</td></tr>';
+    return certs.slice(0,80).map(c=>{
+      const preview=c.matchedDomains.concat(c.dns.filter(x=>!c.matchedDomains.includes(x)));
+      const dnsText=preview.length>4?preview.slice(0,4).join('、')+' 等共 '+c.dns.length+' 个':preview.join('、');
+      const statusPill=c.valid?(c.days>14?'<span class="brs-pill brs-pill-green">剩余 '+c.days+' 天</span>':'<span class="brs-pill brs-pill-warn">剩余 '+c.days+' 天</span>'):'<span class="brs-pill brs-pill-bad">已过期</span>';
+      const matchBadge=c.matchesPrimary&&c.valid?'<span class="brs-pill brs-pill-green">匹配</span>':'';
+      return '<tr><td><div><strong>'+esc(c.subject||c.dns[0]||'—')+'</strong> '+matchBadge+'</div>'+
+        '<div class="brs-file" title="'+esc(c.dns.join('、'))+'">'+esc(dnsText)+'</div></td>'+
+        '<td>'+esc(c.issuerO||c.issuer||'—')+(c.issuer&&c.issuerO&&c.issuer!==c.issuerO?'<small class="brs-file">'+esc(c.issuer)+'</small>':'')+'</td>'+
+        '<td><div>'+esc(c.notAfter||'—')+'</div>'+statusPill+'</td>'+
+        '<td>'+btn('ssl-deploy','部署',c.matchesPrimary&&c.valid?'brs-primary':'brs-soft','data-hash="'+esc(c.hash)+'" data-certname="'+esc(c.certName)+'" data-subject="'+esc(c.subject)+'" '+(!d.canModifyCert||!c.valid?'disabled':''))+'</td></tr>';
+    }).join('');
+  }
+  async function webPage(tab){
+    if(tab==='domains')return domainsPage();
+    if(!hasWeb(current))return domainsPage();
+    if(tab==='ssl')return sslPage();
+    const data=await send({...ref('web'),site:activeSiteName(current)});
+    webState=data;
+    const name=data.site,edit=data.siteId&&!data.complex;
+    let html=vhostPills(tab)+'<div class="brs-two"><div class="brs-settings">',tips=[];
+    if(tab==='routes'){
+      html+=caption('请求转发')+'<table class="brs-records brs-wide"><thead><tr><th>匹配路径</th><th>转发目标</th><th>来源</th></tr></thead><tbody>'+
+        data.routes.map(r=>'<tr><td>'+esc(r.path)+(data.complex?'<small class="brs-file">'+esc(r.host)+'</small>':'')+'</td><td>127.0.0.1:'+esc(r.port)+esc(r.uri)+'</td><td>'+(r.editable!=null?btn('editProxy','修改路径','brs-link','data-index="'+r.editable+'"'):r.port===current.port?'当前程序':'其他服务')+'</td></tr>').join('')+'</tbody></table>';
+      html+='<div data-proxy-editor></div>';
+      if(edit)html+=caption('路径映射')+'<form class="brs-pickerline" data-web="routeEdit">'+input('source','访问路径','','placeholder="访问路径 /old" required')+' → '+input('target','目标路径','','placeholder="站内路径 /new" required')+submitBtn('保存路由')+'</form>'+
+        '<table class="brs-records brs-wide"><tbody>'+Object.entries(data.rules).map(([a,b])=>'<tr><td>'+esc(a)+'</td><td>'+esc(b)+'</td><td>'+btn('editMap','编辑','brs-link','data-path="'+esc(a)+'"')+'　'+btn('removeMap','删除','brs-link brs-danger','data-path="'+esc(a)+'"')+'</td></tr>').join('')+'</tbody></table>';
+      else html+='<p class="brs-hint">多主机或独立配置请在原 Nginx 配置中修改，避免同时改写其他入口。</p>';
+      tips=['路径映射精确匹配本站路径，保留查询参数。例如把 /old 转到 /new，浏览器地址不变。','保存前自动备份，检查失败时恢复。原生代理和鉴权规则保留，跨服务转发请在宝塔配置文件中管理。',btn('backups','查看配置备份','brs-link')];
+    }else if(tab==='backups'){
+      html+=caption('站点配置备份')+'<div class="brs-pickerline">'+btn('siteBackup','备份当前配置','brs-primary')+'<span>最近 '+data.history.length+' 份，最多保留 20 份</span></div>'+
+        '<table class="brs-records brs-wide"><thead><tr><th>备份时间</th><th>操作</th></tr></thead><tbody>'+
+        (data.history.map(id=>'<tr><td>'+esc(id.slice(0,15).replace(/(....)(..)(..)-(..)(..)(..)/,'$1-$2-$3 $4:$5:$6'))+'</td><td>'+btn('siteRestore','恢复路由','brs-link','data-backup="'+esc(id)+'"')+'</td></tr>').join('')||'<tr><td colspan="2">暂无配置备份</td></tr>')+'</tbody></table>';
+      if(data.siteId)html+=caption('宝塔网站文件备份')+'<p>已登记 '+esc(data.nativeCount)+' 份。打开「网站 → PHP 项目」，找到 '+esc(name)+' 的备份列管理。 '+native+'</p>';
+      tips=['本页备份当前入口的 Nginx 配置。恢复前会检查域名、证书等原生配置，防止覆盖后续变化。','网站文件、数据库、上传文件和证书私钥请另行备份。'];
+    }else if(tab==='meta'){
+      html+=caption('站点设置')+'<form class="brs-form" data-web="siteMeta">'+field('备注',input('remark','备注',data.note||'','maxlength="100"'))+
+        field('到期时间',input('edate','到期时间',data.edate==='0000-00-00'?'':data.edate,'type="date"'),'留空表示永久。宝塔可能在到期时暂停网站。')+submitBtn('保存')+'</form>';
+      tips=['到期时间属于网站，与 SSL 证书有效期分别管理。'];
+    }else if(tab==='directory'){
+      html+=caption('网站目录与程序位置')+'<div class="brs-facts">'+fact('宝塔登记目录',esc(data.path||'未登记')+(data.path&&!data.pathExists?'　<span class="brs-orange">目录不存在</span>':''))+
+        fact('Nginx 根目录',esc(data.roots.join('、')||'未单独设置'))+fact('运行目录',esc(programDir(current)))+fact('启动文件',esc(current.entry))+
+        fact('工作目录',esc(current.cwd||'随程序'))+'</div>'+btn(current.external?'serviceSettings':'publish','重新选择程序目录','brs-primary');
+      tips=['请求经反向代理交给 Rust。程序目录和静态文件根目录可以不同。','不要把源码或含有密钥的运行目录设为网站公开目录。'];
+    }
+    detail(tab,html+'</div>'+hints(tips)+'</div>');
+  }
+  async function webAction(p,tab,targetSite){
+    const site=targetSite||webState?.site||activeSiteName(current);
+    const digest=p.digest||webState?.digest||current.websites?.find(w=>w.site===site)?.digest;
+    show(({issue:'正在申请证书，请勿重复提交…',sslRenew:'正在续签证书，请稍候…',sslSave:'正在校验并保存 SSL 证书…',sslDeploy:'正在从证书夹部署证书…',sslClose:'正在关闭 SSL…'})[p.op]||'正在保存网站设置…','busy');
+    const result=await send({...ref(p.op),site,digest,...p});
+    await syncCurrent();
+    if(tab==='ssl')await sslPage('current');
+    else if(tab==='domains'||['bind','unbind'].includes(p.op))await domainsPage();
+    else await webPage(tab||'routes');
+    show(result.message);
+  }
+  async function submitWeb(f){
+    const op=f.dataset.web,fields=f.elements;
+    if(op==='expose'){
+      const site=fields.alias.value.trim().toLowerCase();
+      if(window.confirm('确认将 '+current.domain+' 通过 '+site+' 公开访问？'))return mutate({...ref(op),site,confirm:site});
+      return;
+    }
+    if(op==='siteMeta'){
+      const edate=fields.edate.value;
+      if(edate&&!window.confirm('确认将 '+webState.site+' 的到期时间设为 '+edate+'？到期可能暂停网站。'))return;
+      return webAction({op,edate,note:fields.remark.value.trim()},'meta');
+    }
+    if(op==='proxyPath'){
+      const target=fields.target.value.trim(),index=Number(f.dataset.index);
+      if(window.confirm('确认修改 '+webState.site+' 的 '+webState.routes[index].path+' 转发路径？'))return webAction({op,target,index},'routes');
+      return;
+    }
+    if(op==='routeEdit'){
+      const source=fields.source.value.trim(),target=fields.target.value.trim();
+      if(window.confirm('确认在 '+webState.site+' 将 '+source+' 转到 '+target+'？'))return webAction({op,source,target},'routes');
+      return;
+    }
+    if(op==='bind'){
+      const aliases=[...new Set(fields.alias.value.trim().split(/[\s,，]+/).filter(Boolean))];
+      if(!aliases.length)throw Error('请填写要添加的域名。');
+      if(aliases.length>20)throw Error('一次最多添加 20 个域名。');
+      let n=0;
+      for(const alias of aliases){
+        const editable=(current.websites||[]).find(w=>w.siteId&&!w.complex);
+        try{
+          show('正在添加 '+alias+' ('+(n+1)+'/'+aliases.length+')…','busy');
+          if(!editable){
+            const clean=alias.split(':')[0].toLowerCase();
+            await send({...ref('expose'),site:clean,confirm:clean});
+            await syncCurrent();
+          }else{
+            const freshW=await send({...ref('web'),site:editable.site});
+            await send({...ref('bind'),site:editable.site,digest:freshW.digest,alias});
+          }
+          n++;
+        }catch(e){
+          await domainsPage();
+          throw Error('已添加 '+n+' 个，停在 '+alias+'：'+e.message);
+        }
+      }
+      await domainsPage();
+      show('已添加 '+n+' 个域名。');return;
+    }
+    if(op==='sslSave'){
+      const key=fields.key.value.trim(),csr=fields.csr.value.trim();
+      if(!key||!csr)throw Error('请同时填写密钥（KEY）和证书（PEM格式）。');
+      return webAction({op:'sslSave',key,csr,confirm:sslState.site,digest:sslState.digest},'ssl',sslState.site);
+    }
+    if(op==='issue'){
+      if(!fields.consent.checked)throw Error('请先确认域名授权与证书申请。');
+      const domains=Array.from(f.querySelectorAll('[name=certDomain]:checked'),x=>x.value);
+      return webAction({op:'issue',domains,confirm:sslState.site,consent:true,replace:!!sslState.enabled,digest:sslState.digest},'ssl',sslState.site);
+    }
+  }
+  const questions={
+    rollback:['恢复上一版','切回上一版程序及配置。数据目录和数据库保持现状，请先确认数据兼容。'],
+    stop:['停止程序','将关闭开机启动，对应服务暂时无法访问。重新启动后将按运行设置恢复。'],
+    restart:['重启程序','服务会短暂中断，重启后将自动检查运行状态。'],
+    detach:['解除托管','停止程序，移除托管服务和网站代理。原宝塔网站会恢复静态访问，程序、配置和数据均保留。'],
+    unlink:['移出管理列表','仅从 Rust 站点管理列表中移出该服务。原 systemd 服务和关联网站均继续正常运行，不会被停止或修改。'],
+    restore:['恢复托管','将启动已保存的程序，网站会重新指向这个程序。'],
+    recover:['恢复管理','上次操作未完成，将重新应用最后一次保存的配置。']
+  };
+  function confirmAction(op){
+    const q=questions[op];
+    let message=q[1];
+    if(current.external&&op==='stop')message='停止后该服务将暂时不可用，开机启动设置保持不变。';
+    if(!website(current)&&op==='detach')message='将停止程序并移除托管服务，原目录、程序版本、配置和数据均保留。';
+    if(!website(current)&&op==='restore')message='将按最后保存的配置启动程序。';
+    if(op!=='unlink'&&current.websites?.length>1)message+=' 受影响的入口有 '+current.websites.map(w=>w.site).join('、')+'。';
+    paint(bar(esc(q[0]))+'<div class="brs-confirm"><h3>'+esc(primaryTitle(current))+(current.domain!==primaryTitle(current)?' ('+esc(current.domain)+')':'')+'</h3><p class="brs-muted">'+esc(message)+'</p>'+
+      (op==='rollback'?'<p class="brs-hint">'+esc(current.version)+' → '+esc(current.previous)+'</p>':'')+
+      (op==='detach'||op==='unlink'?'<label class="brs-field"><span>确认名称</span><div class="brs-flow"><input name="confirm" placeholder="输入 '+esc(current.domain)+'" autocomplete="off"></div></label>':'')+
+      '<div class="brs-actions brs-end">'+btn('info','取消')+btn('yes-'+op,'确认'+q[0],'brs-primary')+'</div></div>');
+  }
+  function watchBuild(job,formNode){
+    show();
+    const box=document.createElement('section');
+    box.className='brs-job';
+    box.setAttribute('aria-live','polite');
+    if(formNode){
+      qs('.brs-job')?.remove();
+      formNode.before(box);
+      formNode.hidden=true;
+      (qs('.brs-main')||view).scrollTop=0;
+    }else{
+      paint(bar('编译任务'));
+      view.appendChild(box);
+    }
+    const phases=['校验源码','准备依赖','编译程序','校验成品','启动检查'];
+    function render(job){
+      if(!root.isConnected||!box.isConnected)return;
+      dashboard.build=job;
+      const step=({source:0,capacity:0,transfer:0,deps:1,compile:2,archive:3,verify:3,deploy:4})[job.stage]??0;
+      const elapsed=Math.max(0,Math.floor((job.finished||Date.now()/1000)-job.started));
+      const heading=job.done?(job.success?'已启动':'任务未完成'):'后台任务进行中';
+      box.innerHTML=caption(heading)+'<h3>'+esc(job.domain)+'</h3><div class="brs-muted">'+esc(job.target)+
+        '　·　Release　·　'+Math.floor(elapsed/60)+' 分 '+(elapsed%60)+' 秒</div>'+
+        '<div class="brs-stages">'+phases.map((p,i)=>'<span class="'+(i>step?'':i===step&&job.done&&!job.success?'brs-failed':'brs-passed')+'">'+
+          (job.success||i<step?icon('tick'):i+1)+' '+(i===2&&job.cache?'复用成品':p)+'</span>').join('')+'</div>'+
+        (job.done&&!job.success?'<pre class="brs-danger">'+esc(job.message)+'</pre>':'<div class="brs-hint">'+esc(job.message)+'</div>')+
+        (job.done?(job.compiler?'<p class="brs-muted">'+esc(job.compiler)+'</p>':''):
+          '<p class="brs-muted">可以关闭窗口。重新打开插件，在项目列表点「编译任务」查看结果。编译成功后将自动启动并检查。</p>')+
+        '<div class="brs-actions">'+btn('home','返回项目列表',job.success?'brs-primary':'')+
+          (job.done&&!job.success&&formNode?btn('edit-build','返回修改','brs-primary'):'')+'</div>';
+      if(!job.done)setTimeout(async()=>{
+        if(!root.isConnected||!box.isConnected)return;
+        try{render(await send({op:'buildStatus',id:job.id}));}
+        catch(error){if(box.isConnected)show(error.message+' 请返回项目列表查看任务。','bad');}
+      },2500);
+    }
+    render(job);
+  }
+  async function mutate(params){
+    show('正在应用设置并检查程序，请勿重复提交…','busy');
+    const result=await send(params);
+    Object.assign(list,{kind:'all',query:'',state:'',page:1});
+    if(result.build)return watchBuild(result.build,qs('form[data-op]'));
+    await home();show(result.message);
+  }
+  async function submit(f){
+    if(f.dataset.web)return submitWeb(f);
+    const op=f.dataset.op,fields=f.elements;
+    const params=op==='create'?{op,domain:fields.domain.value.trim(),kind:f.dataset.kind}:ref(op);
+    const env=Object.create(null),keys=new Set();
+    if(op!=='create')current.env.forEach(k=>env[k]=null);
+    f.querySelectorAll('.brs-envrow').forEach(row=>{
+      const inputs=row.querySelectorAll('input'),key=inputs[0].value.trim(),value=inputs[1].value;
+      if(!key&&!value)return;
+      if(!key||keys.has(key))throw Error('请填写变量名，并确保名称不重复。');
+      keys.add(key);
+      if(row.dataset.original&&!value)delete env[key];else env[key]=value;
+    });
+    params.env=env;params.port=Number(fields.port.value||0);params.health=fields.health.value.trim();
+    params.check=fields.check?fields.check.value:'http';
+    params.cwd=fields.cwd.value.trim();
+    params.args=fields.args.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    params.boot=fields.boot.checked;params.restart=fields.restart.value;
+    params.memory=Number(fields.memory.value);params.cpu=Number(fields.cpu.value);
+    if(op!=='settings'){
+      params.sample=fields.source.value==='welcome';
+      params.version=fields.version.value.trim();
+      if(!params.sample){
+        if(!fileInfo){
+          await inspectFiles();
+          if(fileInfo)show('已识别程序，请确认运行文件和来源后再提交。');
+          return;
+        }
+        if(!fields.entry.value)throw Error('请从识别出的程序中选择运行文件。');
+        if(!fields.trusted.checked)throw Error('请确认发布文件来源可信，再继续运行。');
+        params.entry=fields.entry.value;params.trusted=true;
+        if(fields.source.value==='directory'){
+          params.sourceDir=fields.sourceDir.value.trim();
+          params.fingerprint=fileInfo.fingerprint;
+          if(fileInfo.cargo){
+            if(!fileInfo.builder)throw Error('当前面板未配置构建机。');
+            params.cargo=true;params.allowBuild=true;
+            params.features=fields.features.value.split(/[,，\s]+/).filter(Boolean);
+            params.noDefault=fields.noDefault.checked;
+          }
+        }
+        else Object.assign(params,selectedUpload);
+        if(fields.layout&&fields.layout.value==='split'){
+          if(!fields.frontend.value)throw Error('请选择包含 index.html 的前端目录。');
+          params.frontend=fields.frontend.value;params.prefix=fields.prefix.value.trim();
+          params.strip=fields.strip.checked;params.spa=fields.spa.checked;
+        }
+      }
+    }
+    try{await mutate(params);}catch(error){
+      if(selectedUpload&&qs('form[data-op]'))syncForm(true);
+      throw error;
+    }
+  }
+  function syncBatchButton(){
+    const checked=view.querySelectorAll('[data-dom-check]:checked').length;
+    const all=view.querySelectorAll('[data-dom-check]').length;
+    const b=qs('[data-batch-btn]');
+    if(b){b.disabled=!checked;b.textContent=checked?'批量删除 ('+checked+')':'批量删除';}
+    view.querySelectorAll('[data-dom-all]').forEach(cb=>{cb.checked=all>0&&checked===all;});
+  }
+  function triggerDownload(filename,content){
+    const blob=new Blob([content],{type:'application/x-pem-file'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+  async function act(action,el){
+    if(action==='close'){show();return;}
+    const row=el&&el.closest('[data-id]');
+    if(row){
+      const s=dashboard.sites[Number(row.dataset.id)];
+      current={...s,selectedSite:s.websites?.[0]};
+      sslSubTab='current';sslCertCache=null;
+    }
+    if(action==='discover')return discoverPage();
+    if(action==='takeover'){
+      const idx=Number(el.dataset.discIdx),item=discoverData.items[idx];
+      const checks=Array.from(view.querySelectorAll('[data-disc-site="'+idx+'"]:checked'),x=>x.value);
+      const primarySite=checks[0]||'';
+      show('正在接管 '+item.service+'…','busy');
+      const res=await send({op:'takeover',unit:item.unit,sites:checks,primarySite});
+      discoverData=await send({op:'discover'});
+      renderDiscover();
+      show(res.message);return;
+    }
+    if(action==='pick-vhost'){
+      const site=el.dataset.site,tab=el.dataset.tab;
+      current={...current,selectedSite:current.websites.find(w=>w.site===site)||current.websites[0]};
+      sslCertCache=null;
+      return tab==='ssl'?sslPage():webPage(tab);
+    }
+    if(action.startsWith('ssl-tab-')){
+      return sslPage(action.slice(8));
+    }
+    if(action==='ssl-vault-refresh'){
+      sslCertCache=null;return sslPage('vault');
+    }
+    if(action==='pick-key-file'||action==='pick-csr-file'){
+      qs('[data-file-target="'+(action==='pick-key-file'?'key':'csr')+'"]').click();return;
+    }
+    if(action==='ssl-download'){
+      const parts=['# '+sslState.site+' Certificate (PEM)\n'+sslState.csr.trim()];
+      if(sslState.key)parts.push('# Private Key (KEY)\n'+sslState.key.trim());
+      triggerDownload(sslState.site+'-ssl.pem',parts.join('\n\n')+'\n');
+      show('已导出 '+sslState.site+' 的证书文件，请妥善保管私钥。');return;
+    }
+    if(action==='ssl-close'){
+      if(window.confirm('确认关闭 '+sslState.site+' 的 SSL 证书？关闭后该站点将无法通过 HTTPS 访问。'))
+        return webAction({op:'sslClose',confirm:sslState.site,digest:sslState.digest},'ssl',sslState.site);
+      return;
+    }
+    if(action==='ssl-renew'){
+      if(window.confirm('确认立即续签 '+sslState.site+' 的 Let’s Encrypt 证书？'))
+        return webAction({op:'sslRenew',confirm:sslState.site,index:sslState.acmeOrder?.index,digest:sslState.digest},'ssl',sslState.site);
+      return;
+    }
+    if(action==='ssl-deploy'){
+      const subject=el.dataset.subject||'所选证书';
+      if(window.confirm('确认将证书夹中的「'+subject+'」部署到 '+sslState.site+'？将备份原配置并重载 Nginx。'))
+        return webAction({op:'sslDeploy',confirm:sslState.site,sslHash:el.dataset.hash||'',certName:el.dataset.certname||'',digest:sslState.digest},'ssl',sslState.site);
+      return;
+    }
+    if(action==='add'||action==='add-project'){
+      const kind=action==='add'?'website':'project';
+      if(qs('form[data-kind="'+kind+'"][data-op="create"]'))return;
+      return form('create',kind);
+    }
+    if(action==='folder'||action==='dir')return picker(el.dataset.path||'');
+    if(action==='cancel-dir'){qs('.brs-dialog').close();return;}
+    if(action==='use-dir'){
+      qs('[name=sourceDir]').value=el.dataset.path;
+      qs('.brs-dialog').close();
+      return inspectFiles();
+    }
+    if(action==='scan')return inspectFiles();
+    if(action==='build')return watchBuild(await send({op:'buildStatus',id:dashboard.build.id}));
+    if(action==='edit-build'){
+      const f=qs('form[data-op]');
+      f.hidden=false;qs('.brs-job').remove();
+      return inspectFiles(f.elements.entry.value);
+    }
+    if(['domains','ssl','directory','routes','meta','backups'].includes(action))return webPage(action);
+    if(action==='serviceSettings')return serviceSettings();
+    if(action==='boot'){
+      const enable=el.dataset.enable==='true';
+      if(window.confirm('确认'+(enable?'开启':'关闭')+' '+current.unit+' 的开机启动？'))return mutate({...ref('serviceBoot'),enable});
+      return;
+    }
+    if(action==='switchRelease'){
+      const directory=el.dataset.path;
+      if(window.confirm('确认切换到 '+directory+' 并重启 '+current.unit+'？全部关联网站会短暂中断，请先确认数据兼容。'))return mutate({...ref(action),directory,confirm:current.domain});
+      return;
+    }
+    if(action==='siteBackup')return webAction({op:action},'backups');
+    if(action==='siteRestore'){
+      if(window.confirm('确认恢复 '+webState.site+' 的路由？会先备份当前配置。'))return webAction({op:action,backup:el.dataset.backup,confirm:webState.site},'backups');
+      return;
+    }
+    if(action==='editProxy'){
+      const r=webState.routes[Number(el.dataset.index)];
+      qs('[data-proxy-editor]').innerHTML=caption('修改代理路径 · '+esc(r.path))+'<form class="brs-pickerline" data-web="proxyPath" data-index="'+r.editable+'">127.0.0.1:'+esc(r.port)+input('target','代理目标路径',r.uri,'placeholder="留空保留原请求路径"')+submitBtn('保存代理')+'</form><p class="brs-hint">留空会原样转发请求。填写 / 或 /api/ 会替换匹配到的路径部分。保存后立即生效。</p>';
+      return;
+    }
+    if(action==='editMap'){
+      const f=qs('[data-web="routeEdit"]');
+      f.elements.source.value=el.dataset.path;f.elements.target.value=webState.rules[el.dataset.path];return;
+    }
+    if(action==='removeMap'){
+      if(window.confirm('确认删除 '+el.dataset.path+' 的路径映射？'))return webAction({op:'routeEdit',source:el.dataset.path,target:null},'routes');
+      return;
+    }
+    if(action==='unbind'){
+      const alias=el.dataset.alias,port=Number(el.dataset.port||80),site=el.dataset.site;
+      const label=port===80?alias:alias+':'+port;
+      if(window.confirm('确认删除域名 '+label+'？')){
+        const freshW=await send({...ref('web'),site});
+        return webAction({op:'unbind',alias,port,confirm:alias,digest:freshW.digest},'domains',site);
+      }
+      return;
+    }
+    if(action==='batch-unbind'){
+      const selected=Array.from(view.querySelectorAll('[data-dom-check]:checked')).map(cb=>({alias:cb.dataset.alias,port:Number(cb.dataset.port||80),site:cb.dataset.site}));
+      if(!selected.length)return;
+      if(!window.confirm('确认批量删除选中的 '+selected.length+' 个域名？'))return;
+      let done=0;
+      for(const item of selected){
+        if(!current.websites?.some(w=>w.site===item.site))continue;
+        const freshW=await send({...ref('web'),site:item.site});
+        show('正在删除 '+item.alias+' ('+(done+1)+'/'+selected.length+')…','busy');
+        try{
+          await send({...ref('unbind'),site:item.site,digest:freshW.digest,alias:item.alias,port:item.port,confirm:item.alias});
+          await syncCurrent();
+          done++;
+        }catch(e){
+          await domainsPage();
+          throw Error('已删除 '+done+' 个，停在 '+item.alias+'：'+e.message);
+        }
+      }
+      await domainsPage();
+      show('已删除 '+done+' 个域名。');return;
+    }
+    if(action==='https'){
+      const enable=!sslState.forced;
+      if(window.confirm('确认'+(enable?'开启':'取消')+' '+sslState.site+' 的强制 HTTPS 跳转？'))
+        return webAction({op:'https',enable,confirm:sslState.site,digest:sslState.digest},'ssl',sslState.site);
+      return;
+    }
+    if(action==='search')return filterByInput();
+    if(action==='clear'){
+      Object.assign(list,{kind:'all',query:'',state:'',page:1});return listPage();
+    }
+    if(action==='prev'||action==='next'){
+      list.page+=action==='prev'?-1:1;return drawTable();
+    }
+    if(action.startsWith('page-')){list.page=Number(action.slice(5));return drawTable();}
+    if(action.startsWith('sort-')){
+      const key=action.slice(5);
+      list.desc=list.sort===key?!list.desc:false;list.sort=key;list.page=1;return drawTable();
+    }
+    if(action==='home')return home();
+    if(action==='help')return help();
+    if(action==='info')return info();
+    if(action==='publish'||action==='settings')return form(action);
+    if(action==='variable'){
+      const box=view.querySelector('.brs-variables');
+      box.insertAdjacentHTML('beforeend',envRow());
+      const inp=box.lastElementChild.querySelector('input');
+      requestAnimationFrame(()=>inp.focus());return;
+    }
+    if(action==='remove'){el.closest('.brs-envrow').remove();return;}
+    if(action==='logs'){
+      const result=await send(ref('logs'));
+      detail('logs','<div class="brs-bar"><small>最近 100 条日志，请勿公开敏感内容。</small>'+btn('logs','刷新日志')+'</div><pre></pre>');
+      const pre=view.querySelector('pre');pre.textContent=result.text||'暂时没有运行日志。';pre.scrollTop=pre.scrollHeight;return;
+    }
+    if(action==='probe'){
+      const r=await send(ref('probe'));
+      show(r.healthy?(r.code?'程序响应正常，HTTP '+r.code+'。':current.check==='worker'?'后台进程正在运行。':'本机 TCP 端口正在监听。'):(r.code?'程序返回 HTTP '+r.code+'，请检查路径。':'程序没有响应，请先启动网站并查看运行日志。'),r.healthy?'':'bad');return;
+    }
+    if(questions[action])return confirmAction(action);
+    if(action==='start'||action.startsWith('yes-')){
+      const p=ref(action.replace('yes-',''));
+      if(p.op==='detach'||p.op==='unlink')p.confirm=view.querySelector('[name=confirm]').value.trim();
+      return mutate(p);
+    }
+  }
+  async function work(fn){
+    if(busy)return;
+    show();lock(true);
+    try{await fn();}
+    catch(error){
+      if(qs('.brs-dialog[open]'))qs('.brs-dialog').close();
+      if(!view.querySelector('button'))paint('<p class="brs-muted">未能加载项目列表。</p>'+btn('home','重新加载'));
+      show(error.message==='Failed to fetch'?'网络中断。请先刷新站点列表确认结果，再决定是否重试。':error.message,'bad');
+    }finally{lock(false);}
+  }
+  root.addEventListener('change',e=>{
+    if(e.target.matches('[data-file-target]')){
+      const file=e.target.files?.[0];
+      if(!file)return;
+      if(file.size>128*1024){show('所选证书/私钥文件过大。','bad');return;}
+      const reader=new FileReader();
+      reader.onload=()=>{
+        const target=qs('[name="'+e.target.dataset.fileTarget+'"]');
+        if(target)target.value=String(reader.result||'').trim();
+        e.target.value='';
+      };
+      reader.readAsText(file);return;
+    }
+    if(e.target.matches('[data-dom-all]')){
+      const checked=e.target.checked;
+      view.querySelectorAll('[data-dom-check]').forEach(cb=>{cb.checked=checked;});
+      syncBatchButton();return;
+    }
+    if(e.target.matches('[data-dom-check]')){syncBatchButton();return;}
+    if(e.target.matches('[data-vault-valid]')){
+      vaultValidOnly=e.target.checked;
+      const body=qs('[data-vault-rows]');if(body&&sslState)body.innerHTML=vaultRowsHtml(sslState);return;
+    }
+    if(e.target.matches('[data-category]')){list.kind=e.target.value;list.page=1;drawTable();return;}
+    if(e.target.matches('[data-jump]')){list.page=Math.trunc(Number(e.target.value))||1;drawTable();return;}
+    if(e.target.matches('[data-filter]'))filterByInput();
+    if(e.target.matches('[data-page-size]')){
+      list.size=Number(e.target.value);list.page=1;drawTable();
+    }
+    if(['source','bundle'].includes(e.target.name))syncForm(true);
+    if(['check','layout'].includes(e.target.name))syncForm();
+  });
+  root.addEventListener('input',e=>{
+    if(e.target.matches('[data-vault-search]')&&!e.isComposing){
+      vaultQuery=e.target.value;
+      const body=qs('[data-vault-rows]');if(body&&sslState)body.innerHTML=vaultRowsHtml(sslState);return;
+    }
+    if(e.target.name==='sourceDir')syncForm(true);
+    if(e.target.name==='dirQuery'){
+      let count=0;
+      view.querySelectorAll('.brs-dirlist button').forEach(button=>{
+        button.hidden=!button.textContent.toLowerCase().includes(e.target.value.toLowerCase());
+        if(!button.hidden)count++;
+      });
+      qs('.brs-dirlist p').hidden=!!count;
+    }
+    if(e.target.type==='search'&&!e.target.matches('[data-vault-search]')&&!e.isComposing)filterByInput();
+  });
+  root.addEventListener('keydown',e=>{
+    if(e.target.matches('[data-jump]')&&e.key==='Enter'){e.target.blur();return;}
+    if(e.target.name==='sourceDir'&&e.key==='Enter'){e.preventDefault();work(inspectFiles);return;}
+    if(e.target.type==='search'&&!e.target.matches('[data-vault-search]')&&e.key==='Enter'&&!e.isComposing)filterByInput();
+  });
+  root.addEventListener('click',e=>{
+    const summary=e.target.closest('summary');
+    if(summary)requestAnimationFrame(()=>{
+      if(summary.parentElement?.open)summary.scrollIntoView({block:'start'});
+    });
+    const button=e.target.closest('button[data-do]');
+    if(button)work(()=>act(button.dataset.do,button));
+  });
+  root.addEventListener('submit',e=>{e.preventDefault();work(()=>submit(e.target));});
+  work(home);
+})();
+</script>

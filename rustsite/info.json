@@ -1,0 +1,9 @@
+{
+  "title": "Rust 站点管理",
+  "name": "rustsite",
+  "ps": "通用宝塔 Rust 项目与网站管理插件，支持源码编译、运行中服务扫描接管、多域名与 SSL 证书管理、路由代理、日志及版本回退。",
+  "versions": "2.6.0",
+  "checks": "/www/server/panel/plugin/rustsite/rustsite_main.py",
+  "author": "白云运维",
+  "home": "https://www.bt.cn/bbs/thread-90476-1-1.html"
+}

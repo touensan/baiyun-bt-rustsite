@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env*
+*.key
+*.pem
+*.log
+*.zip
+/output/
+/sample-verified/
+/icon-test.png
+/rustsite/welcome
+/rustsite/icon.png

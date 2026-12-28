@@ -1,0 +1,24 @@
+# BT Panel API quick start
+
+[Full operation reference in Chinese](API.md) · [Python client](tools/rustsite_api.py)
+
+Enable panel API access and restrict its IP allowlist. Use HTTPS for remote panels. Keep the API key on a trusted server. The Python client uses the requests package and signs each request to `POST /plugin?action=a&name=rustsite&s=manage`.
+
+```python
+import os
+from tools.rustsite_api import RustSite
+
+api = RustSite(os.environ["BT_PANEL_URL"], os.environ["BT_API_KEY"])
+for item in api.call("overview")["sites"]:
+    print(item["domain"], item["state"], item["port"])
+```
+
+Use the exact kind and domain returned by overview to identify the service. For a particular website, pass its site value from websites. Before changes, refresh the revision and the website configuration digest. Avoid logging responses containing private keys or environment values. After a timeout, read the current state before retrying a write.
+
+| Area | Operations |
+|---|---|
+| Inventory | overview, discover, takeover, unlink |
+| Deployment | browse, inspect, upload, create, publish, buildStatus, rollback |
+| Runtime | start, stop, restart, probe, logs, settings, serviceSettings, serviceBoot, switchRelease |
+| Website | expose, web, bind, unbind, routeEdit, proxyPath, siteMeta, siteBackup, siteRestore |
+| Certificates | issue, https, sslSave, sslClose, sslDeploy, sslRenew |
