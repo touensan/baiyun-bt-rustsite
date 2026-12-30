@@ -8,17 +8,19 @@
 
 已经在宝塔里管理 WordPress 的站长，可以直接[核对运行环境](#先看需要装什么)。
 
-**还没有服务器？我们首推[雨云](https://www.rainyun.com/awa_?s=rustbt)。** 购买云服务器（RCS）时选 Linux x86_64，预装软件选宝塔面板。等服务器运行后，从控制台点「管理面板」就能进入宝塔。[雨云开机与面板图解](https://www.rainyun.com/docs/products/rcs/buy/start)
+**还没有服务器？我们首推[雨云](https://www.rainyun.com/awa_?s=rustbt)。** 购买云服务器（RCS）时选 Linux x86_64，支持预装宝塔时可以直接勾选。等服务器运行后，从控制台点「管理面板」就能进入宝塔。[雨云开机与面板图解](https://www.rainyun.com/docs/products/rcs/buy/start)
 
 [![雨云新人优惠，邀请码 awa](docs/images/rainyun-offer.png)](https://www.rainyun.com/awa_?s=rustbt)
 
-[前往雨云注册](https://www.rainyun.com/awa_?s=rustbt)（推广链接），邀请码 **`awa`**。新用户绑定微信后可按[活动规则](https://www.rainyun.com/docs/platform/reward/agent)领取首月五折券，适用产品和实际折扣以结算页为准。
+[前往雨云注册](https://www.rainyun.com/awa_?s=rustbt)（推广链接），邀请码 **`awa`**。注册未满 3 个月并绑定微信的用户可按[活动规则](https://www.rainyun.com/docs/platform/reward/agent)领取首月五折券，适用产品和实际折扣以结算页为准。
+
+第一次搭小型网站，可以从 **2 核、4 GB 内存、60 GB SSD** 起步，选[普通独立公网 IPv4](https://www.rainyun.com/docs/products/rcs/manual/ip)。用成品包时按应用运行需求选配置就够了。[新服务器没有预装宝塔时怎么装](https://docs.bt.cn/getting-started/quick-installation-of-bt-panel)
 
 ## 先看需要装什么
 
 - **管理 Rust 程序**需要宝塔 Linux 面板 **13.x** 主账号、Linux x86_64（AMD64）和 systemd。宝塔自带 Python。只跑内部服务时可以没有域名、Nginx 和数据库。
 - **对外建站**另需 Nginx（验证版本 1.24.0）、已解析的空闲域名、网站端口 80 和 443。保留原来的 WordPress 网站和数据库。
-- **运行成品包**无需安装 Rust、Cargo 或 Node.js。示例用 Rust 1.98.1 编译。仅导入 Cargo 源码时需要管理员事先配置[独立构建机](BUILD.md#为源码导入配置独立构建机)。
+- **运行成品包**无需安装 Rust、Cargo 或 Node.js。示例用 Rust 1.98.1 编译。有源码的开发者可用自己的电脑或服务器[编译好再上传](BUILD.md#自己编译再上传)。
 - **需要数据库的应用**可在宝塔软件商店启动本机 MySQL（3306、InnoDB），推荐 **8.4**，也支持 8.0 和自 5.7.43 起的 5.7。具体还要符合应用自身要求。网站和数据库所在磁盘建议各留 21 GiB 以上可用空间，并保留超过 10% 的空间和 inode。
 - **用 AI 自动安装**需要执行机有 Python 3.10+，面板提供可信 HTTPS 地址和可访问的端口。手动安装无需开启 API。
 
@@ -65,6 +67,14 @@
 点项目旁的 **导入安装 → 选择 ZIP 文件**。已有文件也可以从首页点「快捷安装」。这里上传的是应用开发者提供的 ZIP。请把 `rustsite.zip` 留在宝塔软件商店使用。
 
 ![导入成品包或源码包，也可以选择服务器目录](docs/images/app-pick.png)
+
+<details>
+<summary>手里只有源码，怎样判断在哪台机器上编译？</summary>
+
+- **自己编译**可以用桌面电脑、现有服务器或其他开发环境。小工具可从 2 核、4 GB 内存开始，依赖多的项目建议 4 核、8 GB 内存并预留 30 GiB 磁盘。编译出匹配服务器架构的 Linux 程序，做成应用 ZIP 后上传。[跟着 Pulse 示例操作](BUILD.md#自己编译再上传)
+- **让管理器编译**时，图里的「隔离构建机」可以是宝塔所在的服务器，也可以是另一台机器。管理员先配置 SSH 和隔离环境，再导入源码包。要看现有服务运行后剩下多少内存、CPU 和磁盘。[查看性能要求和配置方法](BUILD.md#管理器自动编译的资源检查)
+
+</details>
 
 ### 3. 只填应用需要的内容
 

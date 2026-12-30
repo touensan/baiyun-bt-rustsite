@@ -4,6 +4,14 @@
 
 Deploy Rust websites, APIs and background workers from BT Panel on Linux. Each service appears once, whether it has several domains or none. The plugin interface is in Chinese.
 
+## Prepare a server
+
+Already using BT Panel? [Check the requirements](#requirements-and-automatic-installation) on your existing server.
+
+For a new server, we recommend [RainYun Cloud Server](https://www.rainyun.com/awa_?s=rustbt). Use invitation code **awa** at registration. This is a referral link and we may earn a commission. Check current offers and renewal prices at checkout.
+
+For a small site, consider 2 vCPUs, 4 GB of RAM and 60 GB of SSD storage. Choose Linux x86_64, a [dedicated public IPv4 address](https://www.rainyun.com/docs/products/rcs/manual/ip) for public websites, and the BT Panel preinstall when available. [RainYun setup guide](https://www.rainyun.com/docs/products/rcs/buy/start) · [Install BT Panel on a fresh machine](https://docs.bt.cn/getting-started/quick-installation-of-bt-panel)
+
 ## Requirements and automatic installation
 
 Use BT Linux Panel 13.x as the primary administrator, Linux x86_64 and systemd. Sites need Nginx (tested with 1.24.0). The manager needs no database. Prebuilt apps require no Rust installation. The optional sample uses Rust 1.98.1. Internal services work without a domain or Nginx. Version 3.0.1 is a standalone plugin of about 334 KB. Applications are distributed separately.
@@ -21,7 +29,7 @@ Use [Baota API Skill](https://github.com/touensan/baota-api-skill) with Codex or
 3. Open **Rust 站点管理 → 设置**. Choose **添加站点** (Add site), then **暂不绑定** (No domain yet). Enter a name, select **内置示例** (Built-in sample) and start the service.
 4. Check **运行概况** (Overview). When DNS is ready, add domains under **域名管理** and check coverage under **SSL 证书**.
 
-Tested on BT Linux Panel 13.0.0 with x86_64 Linux, systemd and Nginx. Prebuilt executables run without a Rust installation. **Cargo builds require a separately configured SSH build host and compatible tooling.** No hosted build service is included. See [Build notes](BUILD.md).
+Tested on BT Linux Panel 13.0.0 with x86_64 Linux, systemd and Nginx. Prebuilt executables run without a Rust installation. Build your application on your desktop or server and upload a compatible Linux ZIP. For larger projects, start with 4 cores, 8 GB of memory and 30 GiB free disk space. Automatic source builds use an isolated environment over SSH on the panel server itself or on another trusted Linux machine. Check [available resources and per-job limits](BUILD.md#管理器自动编译的资源检查) before enabling this option.
 
 ## Quick install
 
@@ -52,10 +60,6 @@ To update an app, back up your data and select **运行概况 → 更新应用**
 </details>
 
 Screenshots use sample data. Restarting a shared service affects all associated domains. Back up application data, certificates and site configuration before making changes. Run only trusted software. Keep credentials, private keys and raw logs out of public issues.
-
-## Server offer · Referral
-
-[Get 50% off when signing up for RainYun servers](https://www.rainyun.com/awa_?s=rustbt). Enter invitation code **awa** at registration for additional offers. RainYun’s current promotion terms apply.
 
 ## License
 
