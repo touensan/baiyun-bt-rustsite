@@ -34,6 +34,8 @@ def check():
         original = entry.importlib.util.module_from_spec
         def load(spec):
             module = original(spec)
+            if spec.name == "rustsite_quick":
+                return module
             exec_module = spec.loader.exec_module
             def wrapped(obj):
                 exec_module(obj)
@@ -70,8 +72,8 @@ def check():
                     assert native(fields, file=file)["data"]["fields"] == fields
             for kw in (dict(verified=False), dict(tip=False), dict(age=600), dict(age=-600), dict(duplicate=True)):
                 assert not native({"op": "start"}, **kw)["status"]
-            assert not native({"op": "rustidcInstall", "adminPassword": "test"}, file=False)["status"]
-            assert native({"op": "rustidcInstall", "adminPassword": "test"})["status"]
+            assert not native({"op": "appInstall", "inputs": {"PASS": "test"}}, file=False)["status"]
+            assert native({"op": "appInstall", "inputs": {"PASS": "test"}})["status"]
             assert not native({"op": "settings", "env": {"A": "test"}}, file=False)["status"]
             assert not native({"op": "sslSave", "key": "-----BEGIN PRIVATE KEY-----"}, file=False)["status"]
             assert not native({"op": "logs", "text": "a" * 131072})["status"]

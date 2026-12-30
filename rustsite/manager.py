@@ -3,6 +3,7 @@ import contextlib
 import fcntl
 import hashlib
 import http.client
+import importlib.util
 import json
 import os
 import platform
@@ -25,24 +26,15 @@ UNITS = Path("/etc/systemd/system")
 UNIT_DIRS = (UNITS, Path("/usr/lib/systemd/system"), Path("/lib/systemd/system"))
 RESERVED_SITE_PORTS = {21, 25, 443, 888, 8888, 8443}
 SAMPLE = Path(__file__).with_name("welcome")
-IDC_PACKAGE = Path(__file__).with_name("rustidc.zip")
-IDC_VERSION = "0.1.0"
-IDC_SHA256 = "febcc6e54090901f89fc5032bc7bc65546a8ab95718c688a3bc9bb3a0e2ea91f"
+_spec = importlib.util.spec_from_file_location("rustsite_quick", Path(__file__).with_name("quick.py"))
+quick = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(quick)
 MIB = 1024 * 1024
 MAX_UPLOAD = 256 * MIB
 CHUNK = 2 * MIB
 MAX_RELEASE = 512 * MIB
-RESERVED = {"PORT", "HOST", "ADDR", "BIND_ADDR", "ROCKET_PORT", "ROCKET_ADDRESS", "DATA_DIR",
-            "PATH", "HOME", "USER", "SHELL", "TMPDIR", "RUNTIME_DIRECTORY", "STATE_DIRECTORY"}
-
-
-class Problem(Exception):
-    pass
-
-
-def require(condition, message):
-    if not condition:
-        raise Problem(message)
+RESERVED = quick.RESERVED
+Problem, require = quick.Problem, quick.require
 
 
 def remove_file(path):
@@ -225,7 +217,7 @@ def elf(path):
         return stream.read(20)
 
 
-def unpack(source, folder, entry="", inspecting=False):
+def unpack(source, folder, entry="", inspecting=False, raw=False):
     """Read only regular files in a new private directory, never execute a setup script."""
     folder.mkdir(mode=0o755)
     folder.chmod(0o755)
@@ -267,7 +259,8 @@ def unpack(source, folder, entry="", inspecting=False):
         except (zipfile.BadZipFile, EOFError, FileExistsError, NotADirectoryError, IsADirectoryError,
                 RuntimeError, NotImplementedError):
             raise Problem("ZIP 文件损坏、路径冲突或压缩格式不支持，请重新打包。")
-    return describe(folder, entry, inspecting)
+    if not raw:
+        return describe(folder, entry, inspecting)
 
 
 # Server imports are addressed relative to one of these roots. Never follow links
@@ -432,13 +425,9 @@ def describe(folder, entry="", inspecting=False):
     require(len(manifests) <= 1, "请只保留一份 rustsite.json。")
     if manifests:
         manifest = manifests[0]
-        require(manifest.stat().st_size <= 8192, "发布说明文件过大。")
-        try:
-            meta = json.loads(manifest.read_text("utf8"))
-        except (ValueError, RecursionError):
-            raise Problem("发布说明 rustsite.json 格式有误。")
-        require(isinstance(meta, dict) and set(meta) <= {"entry", "version", "health", "args"}
-                and isinstance(meta.get("entry"), str), "请检查 rustsite.json 的入口和字段。")
+        meta = quick.read(manifest)
+        if "app" in meta:
+            require(manifest.parent == folder, "请将应用清单放在 ZIP 根目录。")
         default = manifest.parent.joinpath(*safe_path(meta["entry"])).relative_to(folder).as_posix()
         require(default in candidates, "找不到发布说明中指定的 Linux 程序。")
         manifest.unlink()
@@ -448,6 +437,9 @@ def describe(folder, entry="", inspecting=False):
     selected = entry or default
     info = {"entry": selected, "args": valid_args(meta.get("args", [])) if selected == default else [],
             "version": version, "health": meta.get("health", "") if selected == default else ""}
+    if "app" in meta:
+        require(default == selected, "快捷安装包的入口由清单指定。")
+        info["app"] = meta["app"]
     if inspecting:
         return dict(info, entries=sorted(candidates), fronts=sorted(fronts), dirs=sorted(dirs))
     require(isinstance(selected, str) and selected in candidates, "发现多个程序，请在「运行文件」选择要启动的 Linux 程序。")
@@ -762,7 +754,7 @@ JOB_LIMIT = 1800
 
 
 def source_file(path):
-    if path.name in ("Cargo.toml", "README.md") or path.as_posix() == "Cargo.lock" or path.suffix == ".rs":
+    if path.name in ("Cargo.toml", "README.md") or path.as_posix() in ("Cargo.lock", "rustsite.json") or path.suffix == ".rs":
         return True
     return (any(p in RUNTIME_ASSETS for p in path.parts[:-1]) and
             path.suffix[1:].lower() in (PUBLIC_EXT | {"tera", "hbs", "j2"}) and
@@ -796,7 +788,10 @@ def cargo_manifest(path):
     try:
         import tomllib
     except ImportError:
-        raise Problem("识别 Rust 源码需要宝塔 Python 3.11 或以上，仍可使用成品目录。")
+        try:
+            import tomli as tomllib
+        except ImportError:
+            raise Problem("识别 Rust 源码需要面板 Python 3.11 或 tomli，仍可使用成品包。")
     require(path.stat().st_size <= 2 * MIB, "Cargo 清单或锁文件过大。")
     try:
         return tomllib.loads(path.read_text("utf8"))
@@ -889,13 +884,91 @@ def cargo_info(tree, skipped, fingerprint):
 
 def runtime_asset(name):
     file = Path(name)
-    return file.name not in ("README.md", "Cargo.toml", "Cargo.lock") and file.suffix != ".rs" and source_file(file)
+    return file.name not in ("README.md", "Cargo.toml", "Cargo.lock", "rustsite.json") and file.suffix != ".rs" and source_file(file)
+
+
+def application_file(root, options):
+    ticket = options.get("ticket")
+    require(isinstance(ticket, str) and re.fullmatch("[a-f0-9]{32}", ticket), "上传编号无效。")
+    path = root / "uploads" / ticket
+    require(path.is_file() and not path.is_symlink() and type(options.get("size")) is int
+            and path.stat().st_size == options["size"], "上传已过期或不完整，请重新上传。")
+    return path
+
+
+def application_tree(root, options, dest):
+    """Check exactly the same files at preview, consent and handoff to the worker."""
+    directory = options.get("sourceDir")
+    require(bool(directory) != bool(options.get("ticket")), "请选择一个应用 ZIP 或服务器目录。")
+    skipped = 0
+    if directory:
+        skipped, fingerprint = snapshot(directory, dest, cargo=has_manifest(directory))
+    else:
+        source = application_file(root, options)
+        require(zipfile.is_zipfile(source), "请选择应用 ZIP。单个程序请使用「添加站点」。")
+        unpack(source, dest, raw=True)
+        fingerprint = ""
+    require(not (dest / "rustsite/info.json").exists()
+            and not any(p.name.lower() in ("rustsite.zip", "rustsite_main.py") for p in dest.rglob("*")),
+            "请不要把管理器和应用放在一起。请从应用开发者的发布页下载独立应用 ZIP。")
+    meta = quick.read(dest / "rustsite.json")
+    require("app" in meta, "此包没有快捷安装声明。旧版发布包可从「添加站点」导入。")
+    args = valid_args(meta.get("args", []))
+    require(meta["app"]["check"] != "worker" or not any("{port}" in arg for arg in args),
+            "后台程序不分配端口，请移除 {port}。")
+    if (dest / "Cargo.toml").is_file():
+        files = {f.relative_to(dest).as_posix(): f for f in dest.rglob("*") if f.is_file()}
+        require(sum(f.stat().st_size for f in files.values()) <= 64 * MIB
+                and all(source_file(Path(n)) and not any(p.lower() in (
+                    "target", "node_modules", "uploads", "upload", "data", "backup", "backups",
+                    "logs", "secrets", "credentials", "private", "cache") for p in Path(n).parts[:-1])
+                        for n in files), "源码包只能包含允许的 Cargo 源码和静态资源，最多 64 MiB。")
+        hashes = {name: sha_file(path) for name, path in files.items()}
+        fingerprint = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
+        info = cargo_info(dest, skipped, fingerprint)
+        require(info["locked"], "快捷安装源码包需要 Cargo.lock。请让开发者提供锁文件或成品包。")
+        matches = [entry for entry in info["entries"] if entry.split("/")[1] == meta["entry"]]
+        require(len(matches) == 1, "请将 entry 设为唯一的 Cargo 二进制目标名。")
+        info.update(app=meta["app"], entry=matches[0], args=args, version=meta["version"],
+                    health=meta.get("health", "/"), builder=bool(builder(root)))
+    else:
+        require(not any(dest.rglob("Cargo.toml")), "源码包需要把 Cargo.toml 放在根目录。")
+        if not directory:
+            fingerprint = sha_file(source)
+        info = describe(dest)
+        info.update(fingerprint=fingerprint, cargo=False)
+    return info
+
+
+def check_application(info, options, old):
+    app = info["app"]
+    require(options.get("fingerprint") == info["fingerprint"], "应用文件已变化，请重新识别。")
+    website = options["kind"] == "website"
+    require(app["access"] in ("both", "website" if website else "internal"),
+            "此应用不支持所选访问方式。请检查域名或内部服务设置。")
+    if old:
+        quick.upgrade(old["current"], app, info["version"], old.get("rustidc", False))
+    else:
+        quick.parameters(app, options.get("inputs", {}), options.get("database"))
+
+
+def app_summary(record):
+    current = record["current"]
+    if current.get("app"):
+        return current["app"]
+    if record.get("rustidc"):  # v2.7 records have no manifest. Never reload the bundled archive.
+        return {"id": "rustidc", "name": "RustIDC", "access": "website", "adminPath": "/console/#/admin"}
+    return None
 
 
 def build_options(options):
     require(options.get("trusted") is True and options.get("allowBuild") is True and
-            not options.get("ticket") and not options.get("sample"), "请确认源码和依赖可信，并允许发送到远程构建节点。")
-    valid_dir(options.get("sourceDir"))
+            not options.get("sample"), "请确认源码和依赖可信，并允许发送到远程构建节点。")
+    if options.get("ticket"):
+        require(options.get("op") in ("appInstall", "appUpdate") and not options.get("sourceDir"),
+                "源码 ZIP 仅支持快捷安装。")
+    else:
+        valid_dir(options.get("sourceDir"))
     require(re.fullmatch(r"[0-9a-f]{64}", str(options.get("fingerprint"))) and
             re.fullmatch(CARGO_NAME + "/" + CARGO_NAME, str(options.get("entry"))),
             "请重新识别源码目录并选择启动目标。")
@@ -1027,13 +1100,7 @@ class Baota:
                 "systemd": Path("/run/systemd/system").is_dir() and bool(shutil.which("systemctl")),
                 "sample": SAMPLE.is_file() and platform.machine() == "x86_64"}
 
-    def rustidc_info(self):
-        machine = self.platform()
-        require(machine["arch"] == "x86_64" and machine["systemd"] and machine["nginx"],
-                "请使用 x86_64 Linux、systemd，并在宝塔软件商店启动 Nginx。")
-        require(str(machine["panel"]).split(".")[0] == "13", "一键安装需要宝塔 Linux 面板 13.x。")
-        require(IDC_PACKAGE.is_file() and not IDC_PACKAGE.is_symlink() and sha_file(IDC_PACKAGE) == IDC_SHA256,
-                "内置 RustIDC 安装包缺失或校验失败，请重新导入官方发布的 rustsite.zip。")
+    def mysql_info(self):
         available(self.store, 64 * MIB)
         try:
             rows = self.public.get_mysql_obj_by_sid(0).query(
@@ -1051,12 +1118,26 @@ class Baota:
             raise
         except Exception:
             raise Problem("连不上本机 MySQL。请到宝塔「数据库」检查服务与管理权限。")
-        return {"mysql": match.group(), "version": IDC_VERSION, "panel": machine["panel"]}
+        return match.group()
 
-    def rustidc_database(self, domain):
+    def check_empty_database(self, db):
+        try:
+            sql = self.public.get_mysql_obj_by_sid(0)
+            rows = sql.query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='%s'" % db["name"])
+            require(rows == [[0]], "请选择空数据库，不要使用已有站点的库。")
+            import pymysql
+            conn = pymysql.connect(host="127.0.0.1", port=3306, user=db["user"], password=db["password"],
+                                   database=db["name"], connect_timeout=4, read_timeout=4)
+            conn.close()
+        except Problem:
+            raise
+        except Exception:
+            raise Problem("数据库连接失败，请核对本机库名、专用账号、密码和访问权限。")
+
+    def app_database(self, domain):
         # BT's creator recreates a local account. Exclude even users unknown to the panel.
         import database
-        name = "ri" + secrets.token_hex(7)
+        name = "rs" + secrets.token_hex(7)
         password = secrets.token_hex(20) + "Ax7!"
         try:
             mysql = self.public.get_mysql_obj_by_sid(0)
@@ -1064,7 +1145,7 @@ class Baota:
             require(isinstance(rows, list) and rows and rows[0][0] == 0,
                     "未能确认新数据库账号可用，已停止创建。请检查 MySQL 权限。")
             args = self.public.to_dict_obj(dict(sid=0, name=name, db_user=name, password=password,
-                                                codeing="utf8mb4", address="127.0.0.1", ps="RustIDC " + domain))
+                                                codeing="utf8mb4", address="127.0.0.1", ps="RustSite " + domain))
             result = database.database().AddDatabase(args)
             require(isinstance(result, dict) and result.get("status") is True,
                     "未确认创建成功。请在宝塔「数据库」核查 %s 并检查 MySQL 权限。" % name)
@@ -1072,14 +1153,13 @@ class Baota:
             raise
         except Exception:
             raise Problem("创建数据库未完成，请在宝塔「数据库」核查 %s。不要删除已有数据。" % name)
-        return {"RUSTIDC_DB_NAME": name, "RUSTIDC_DB_USER": name, "RUSTIDC_DB_PASSWORD": password,
-                "RUSTIDC_ORIGIN": "https://" + domain}
+        return {"name": name, "user": name, "password": password}
 
-    def rustidc_https(self, record, options):
+    def app_https(self, record, options):
         domain = record["domain"]
-        require(record.get("rustidc") and record["mode"] == "running" and options.get("consent") is True
-                and options.get("confirm") == domain and record["current"]["env"].get("RUSTIDC_ORIGIN") == "https://" + domain,
-                "请核对安装的网站和域名，再同意申请免费证书。")
+        require(app_summary(record) and is_site(record) and record["mode"] == "running"
+                and options.get("consent") is True and options.get("confirm") == domain,
+                "请核对快捷安装的网站和域名，再同意申请免费证书。")
         info = self.web_info(record)
         require({d["name"] for d in info["domains"]} == {domain}, "多域名网站请改用「SSL 证书」管理。")
         if not info["enabled"]:
@@ -1552,7 +1632,7 @@ def summarize(record, system):
         return int(value) if value.isdigit() and int(value) < (1 << 60) else 0
     return {"domain": record["domain"], "kind": record.get("kind", "website"), "mode": record["mode"],
             "state": info.get("ActiveState", "inactive"), "pid": number("MainPID"),
-            "rustidc": record.get("rustidc", False),
+            "app": app_summary(record),
             "rss": number("MemoryCurrent"), "restarts": number("NRestarts"),
             "enabled": info.get("UnitFileState") == "enabled", "revision": record["revision"],
             "port": current["port"], "health": current["health"], "env": sorted(current["env"]),
@@ -2615,24 +2695,36 @@ class Manager:
                 item["route"] = False
             sites.append(item)
         return {"platform": self.panel.platform(), "sites": sorted(sites, key=lambda x: x["domain"]),
-                "rustidcVersion": IDC_VERSION,
+                "managerVersion": quick.MANAGER, "appSchemas": [quick.SCHEMA],
                 "build": build_status(self.root)}
 
+    def app_options(self, options, record):
+        fresh = options["op"] == "appInstall"
+        keys = {"op", "kind", "domain", "ticket", "size", "sourceDir", "fingerprint", "consent", "allowBuild"}
+        keys |= {"inputs", "database"} if fresh else {"revision"}
+        require(set(options) <= keys and options.get("consent") is True
+                and options.get("kind") in ("website", "project"), "请核对安装参数并确认应用来源可信。")
+        with tempfile.TemporaryDirectory(dir=self.root) as tmp:
+            info = application_tree(self.root, options, Path(tmp) / "app")
+        check_application(info, options, record)
+        if info["cargo"]:
+            require(options.get("allowBuild") is True, "请确认允许把所列源码发送至已配置的构建节点。")
+        # No client-supplied entry, environment, flags, version or database mappings.
+        return dict(options, trusted=True, cargo=info["cargo"], entry=info["entry"],
+                    check=info["app"]["check"])
+
+    def app_preview(self, options):
+        with tempfile.TemporaryDirectory(dir=self.root) as tmp:
+            info = application_tree(self.root, options, Path(tmp) / "app")
+        if info["app"].get("mysql"):
+            info["mysql"] = self.panel.mysql_info()
+        return info
+
     def dispatch(self, options, stream=None):
-        op = options.get("op")
-        if op == "rustidcInstall":
-            # Never accept user-supplied launch parameters or an alternative executable here.
-            require(set(options) == {"op", "domain", "email", "adminPassword", "consent"}
-                    and options["consent"] is True, "请确认使用这个域名安装 RustIDC 并申请 HTTPS。")
-            email, password = options["email"], options["adminPassword"]
-            require(isinstance(email, str) and len(email) <= 190
-                    and re.fullmatch(r"[a-zA-Z0-9._+-]+@[a-zA-Z0-9-]+(?:[.][a-zA-Z0-9-]+)+", email),
-                    "请填写可用的管理员邮箱。")
-            require(isinstance(password, str) and 12 <= len(password) and len(password.encode()) <= 128
-                    and password.strip() == password and password.isprintable(), "管理员密码至少 12 个字符，最多 128 字节，首尾不要留空格。")
-            op = "create"
-        web_ops = WEB_ACTIONS + ("rustidcHttps", "serviceSettings", "serviceBoot", "switchRelease", "expose")
-        require(op in ("overview", "rustidcCheck", "buildStatus", "browse", "inspect", "discover", "takeover", "unlink",
+        request = options.get("op")
+        op = {"appInstall": "create", "appUpdate": "publish"}.get(request, request)
+        web_ops = WEB_ACTIONS + ("appHttps", "serviceSettings", "serviceBoot", "switchRelease", "expose")
+        require(op in ("overview", "appCatalog", "appInspect", "buildStatus", "browse", "inspect", "discover", "takeover", "unlink",
                        "web", "upload", "create", "publish", "settings", "rollback", "start", "restart",
                        "stop", "detach", "restore", "logs", "probe", "recover")
                 + web_ops, "不支持的操作。")
@@ -2641,8 +2733,8 @@ class Manager:
                 and self.root.stat().st_mode & 0o077 == 0, "私有数据目录的属主或权限异常，已暂停操作。")
         if op == "overview":
             return self.dashboard()
-        if op == "rustidcCheck":
-            return self.panel.rustidc_info()
+        if op == "appCatalog":
+            return json.loads(Path(__file__).with_name("catalog.json").read_text("utf8"))
         if op == "discover":
             return discover_services(self.panel, self.root)
         if op == "buildStatus":
@@ -2660,6 +2752,8 @@ class Manager:
                 return takeover_service(self.panel, self.root, options)
             if op == "upload":
                 return receive(self.root, options, stream)
+            if op == "appInspect":
+                return self.app_preview(options)
             if op == "inspect":
                 with tempfile.TemporaryDirectory(dir=str(self.root)) as temp:
                     return self.materialize(Path(temp) / "web", options, True)
@@ -2705,8 +2799,8 @@ class Manager:
             if record and (website or record.get("webDomain")) and op != "stop":
                 self.panel.check(web_record(record)["domain"], record["site_id"], directory.name)
             if op in web_ops:
-                if op == "rustidcHttps":
-                    result = self.panel.rustidc_https(record, options)
+                if op == "appHttps":
+                    result = self.panel.app_https(record, options)
                     self.panel.audit(op, domain)
                     return result
                 if op == "expose":
@@ -2750,6 +2844,10 @@ class Manager:
                     result = website_edit(self.panel, web_record(record), op, options)
                 self.panel.audit(op, domain)
                 return {"message": result}
+            if request in ("appInstall", "appUpdate") and not self.compiled:
+                options = self.app_options(options, record)
+            if op == "publish" and app_summary(record):
+                require(request == "appUpdate", "这是快捷安装的应用，请使用「更新应用」导入同一应用的新版包。")
             if op in ("create", "publish") and options.get("cargo") is True and not self.compiled:
                 require(not record or record["mode"] != "detached", "请先恢复托管。")
                 if website and not record:
@@ -2788,13 +2886,13 @@ class Manager:
         require(sum(map(bool, (ticket, source_dir, sample))) == 1, "请选择一种程序来源。")
         if self.compiled is not None:
             path, info = self.compiled
-            require(source_dir and options.get("cargo") is True and info["target"] == entry and
+            require((source_dir or ticket) and options.get("cargo") is True and info["target"] == entry and
                     info["source"] == options.get("fingerprint"), "编译任务与项目不一致。")
             os.rename(path, web)
             program = entry.split("/")[1]
             release = describe(web, program)
             require(release["sha256"] == info["sha256"], "编译结果摘要不一致，已停止发布。")
-            return dict(release, sourceDir=source_dir, cargo=info)
+            return dict(release, sourceDir=source_dir, cargo=info, fingerprint=info["source"])
         if source_dir:
             require(inspecting or options.get("trusted") is True, "请先确认项目文件来源可信。")
             if has_manifest(source_dir):
@@ -2816,7 +2914,10 @@ class Manager:
             require(self.panel.platform()["sample"], "当前架构没有内置程序。")
             source = SAMPLE
         try:
-            return unpack(source, web, entry, inspecting)
+            release = unpack(source, web, entry, inspecting)
+            if ticket and "app" in release:
+                release["fingerprint"] = sha_file(source)
+            return release
         finally:
             if ticket and not inspecting:
                 remove_file(source)
@@ -2826,13 +2927,12 @@ class Manager:
         folder = directory / "releases" / version_id
         folder.mkdir(mode=0o700)
         web = folder / "web"
-        if options.get("op") == "rustidcInstall":
-            self.panel.rustidc_info()
-            release = unpack(IDC_PACKAGE, web)
-            require(release["entry"] == "rustidc" and release["version"] == IDC_VERSION
-                    and release["health"] == "/health/ready", "RustIDC 版本不匹配。")
+        release = self.materialize(web, options)
+        if options.get("op") in ("appInstall", "appUpdate"):
+            require(release.get("app") and release.get("fingerprint") == options["fingerprint"]
+                    and release["app"]["check"] == options["check"], "程序与识别结果不一致，请重新选择。")
         else:
-            release = self.materialize(web, options)
+            require("app" not in release, "检测到快捷安装包，请从列表上方的「快捷安装」或项目的「更新应用」导入。")
         sample = options.get("sample") is True
         label = options.get("version") or release["version"] or ("内置欢迎站" if sample else "发布于 " + time.strftime("%m-%d %H:%M:%S"))
         require(isinstance(label, str) and len(label) <= 48 and label.isprintable(), "版本名称最长 48 字。")
@@ -2894,6 +2994,8 @@ class Manager:
                 active = configure(old, options, old)
             else:
                 active = self.prepare(directory, options, old, kind)
+                if options.get("op") in ("appInstall", "appUpdate"):
+                    check_application(active, options, record)
             active = runtime_options(active, options, old, kind, directory / "releases" / active["id"] / "web")
             chosen = options.get("port", old.get("port", 0))
             if active["check"] == "worker":
@@ -2918,24 +3020,38 @@ class Manager:
             require(options.get("confirm") == domain, "请准确输入项目名或域名后再解除托管。")
             new["mode"] = "detached"
 
-        quick = options.get("op") == "rustidcInstall"
-        if quick:
-            active["env"] = self.panel.rustidc_database(domain)
-            active["https_only"] = new["rustidc"] = True
+        installing = options.get("op") == "appInstall"
+        initial_env, created_db = {}, None
+        if installing:
+            app = active["app"]
+            values, initial_env = quick.parameters(app, options.get("inputs", {}), options.get("database"))
+            if app.get("originEnv"):
+                values[app["originEnv"]] = "https://" + domain if is_site(new) else "http://127.0.0.1:%s" % active["port"]
+            if app.get("mysql"):
+                self.panel.mysql_info()
+                database = options["database"]
+                if database["mode"] == "auto":
+                    database = self.panel.app_database(domain)
+                    created_db = database["name"]
+                else:
+                    self.panel.check_empty_database(database)
+                db_values = dict(database, host="127.0.0.1", port="3306")
+                values.update({env: db_values[key] for key, env in app["mysql"].items()})
+            active["env"] = values
+            if is_site(new):
+                active["https_only"] = True
         pending = directory / "pending.json"
         write(pending, json.dumps({"op": op, "revision": new["revision"]}))
         try:
+            if initial_env:
+                # The build machine and saved release records never receive initialization values.
+                temporary = dict(active, env=dict(active["env"], **initial_env))
+                try:
+                    system.start(temporary)
+                    system.healthy(domain if is_site(new) else "localhost", temporary)
+                finally:
+                    write(directory / "environment", environment(directory.name, active))
             if not record and is_site(new):
-                if quick:
-                    # Use a private, first-boot-only environment. Never persist admin
-                    # credentials in records, rollbacks or the normal running process.
-                    initial = dict(active, env=dict(active["env"], RUSTIDC_ADMIN_EMAIL=options["email"],
-                                                    RUSTIDC_ADMIN_PASSWORD=options["adminPassword"]))
-                    try:
-                        system.start(initial)
-                        system.healthy(domain, initial)
-                    finally:
-                        write(directory / "environment", environment(directory.name, active))
                 system.start(new["current"])
                 system.healthy(domain, new["current"])
                 new["site_id"] = self.panel.create(domain)
@@ -2948,8 +3064,8 @@ class Manager:
             self.save(directory, new)
         except Exception as exc:
             reason = str(exc) if isinstance(exc, Problem) else "发布未完成，请检查面板服务和运行日志。"
-            if quick:
-                reason += " 已保留本次数据库 %s，请先检查站点列表和数据库，勿反复创建。" % active["env"]["RUSTIDC_DB_NAME"]
+            if created_db:
+                reason += " 已保留本次数据库 %s，请先检查站点列表和数据库，勿反复创建。" % created_db
             try:
                 self.apply(system, record)
             except Exception:
@@ -2959,8 +3075,10 @@ class Manager:
                 raise Problem(reason + " 已保留新建的宝塔网站，修复后可点「恢复托管」。")
             raise Problem(reason + (" 已恢复原有配置。" if record else " 没有启用新程序。"))
         pending.unlink()
-        if quick:
-            return {"domain": domain, "revision": new["revision"], "version": IDC_VERSION}
+        if installing or options.get("op") == "appUpdate":
+            return {"message": "应用已启动并通过检查。", "updated": not installing, "domain": domain, "kind": new["kind"],
+                    "revision": new["revision"], "version": active["version"], "port": active["port"],
+                    "app": active["app"]}
         messages = {"create": "网站已启动。解析域名后，点「管理 → SSL」申请证书。" if is_site(new)
                     else "项目已启动，无需域名。可在「管理」检查进程和运行日志。",
                     "publish": "新版已通过检查，可在项目概况恢复上一版。", "rollback": "已恢复上一版程序及其配置。",

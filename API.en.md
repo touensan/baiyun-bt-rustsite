@@ -17,7 +17,7 @@ Use the exact kind and domain returned by overview to identify the service. For 
 
 | Area | Operations |
 |---|---|
-| RustIDC | rustidcCheck, rustidcInstall (multipart only), rustidcHttps |
+| [Quick install](API.md#快捷安装接口) | appCatalog, appInspect, appInstall, appUpdate, appHttps. Submit options as a multipart file. |
 | Inventory | overview, discover, takeover, unlink |
 | Deployment | browse, inspect, upload, create, publish, buildStatus, rollback |
 | Runtime | start, stop, restart, probe, logs, settings, serviceSettings, serviceBoot, switchRelease |

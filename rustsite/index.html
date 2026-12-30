@@ -511,6 +511,21 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
 @media (prefers-reduced-motion:reduce){
   #brs-app *,#brs-app *::before,#brs-app *::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
 }
+#brs-app .brs-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:16px;margin:20px 0}
+#brs-app .brs-catalog article{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid var(--brs-line);border-radius:8px;background:var(--brs-surface);min-width:0}
+#brs-app .brs-catalog .brs-actions{border-top:1px solid var(--brs-line);padding-top:15px;margin-top:auto;gap:16px}
+#brs-app .brs-catalog .brs-actions button{margin-left:auto}
+#brs-app .brs-catalog h3,#brs-app .brs-import h3{margin:0;color:var(--brs-bold);font-size:16px}
+#brs-app .brs-catalog p{margin:0;line-height:1.75}
+#brs-app .brs-import{display:grid;justify-items:center;text-align:center;gap:10px;padding:32px 18px;background:var(--brs-head);border:1px dashed var(--brs-stroke);border-radius:8px;margin-bottom:16px}
+#brs-app .brs-import .brs-mark,#brs-app .brs-catalog .brs-mark{display:grid;place-items:center;background:var(--brs-tint);color:var(--brs-link);width:38px;height:38px;border-radius:9px}
+#brs-app .brs-filepick{display:inline-flex;position:relative;overflow:hidden;padding:7px 17px;border-radius:var(--brs-radius);color:white;background:var(--brs-green);cursor:pointer}
+#brs-app .brs-filepick input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%!important}
+#brs-app .brs-filepick:focus-within{outline:2px solid var(--brs-green);outline-offset:3px}
+#brs-app [data-app-form] .brs-field>span{overflow-wrap:anywhere}
+#brs-app [data-app-form] details{margin-bottom:14px;overflow-wrap:anywhere}
+#brs-app [data-app-form] summary,#brs-app .brs-aside summary{cursor:pointer;color:var(--brs-link)}
+@media(max-width:550px){#brs-app .brs-catalog article{padding:14px}#brs-app .brs-catalog .brs-actions{gap:10px}}
 </style>
 <script type="text/javascript">
 (function(){
@@ -791,7 +806,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
           '<td data-label="运行目录" class="brs-path-cell">'+link(ready?dir:'info',programDir(s),'brs-cut')+'</td>'+
           '<td data-label="到期">'+(w&&ready&&w.siteId?link('meta',w.edate&&w.edate!=='0000-00-00'?w.edate:'永久'):'—')+'</td>'+
           '<td data-label="备注">'+(w?.siteId&&ready?link('meta',noteText,'brs-cut brs-comment'):'<span class="brs-cut" title="'+esc(noteText)+'">'+esc(noteText)+'</span>')+'</td>'+
-          '<td data-label="SSL">'+(w&&ready?(s.rustidc&&s.kind==='website'&&s.mode==='running'&&!w.unavailable&&(!w.enabled||!w.forced)?link('idc-pending','继续 HTTPS','brs-orange'):link('ssl',certText(w),sslOk?'':'brs-orange')):'—')+'</td>'+
+          '<td data-label="SSL">'+(w&&ready?(s.app&&s.kind==='website'&&s.mode==='running'&&!w.unavailable&&(!w.enabled||!w.forced)?link('app-pending','继续 HTTPS','brs-orange'):link('ssl',certText(w),sslOk?'':'brs-orange')):'—')+'</td>'+
           '<td class="brs-opts">'+(ready?(w?link('domains','域名'):link('info','状态'))+link('logs','日志')+
           link(live?'restart':'start',live?'重启':'启动'):link(s.pending?'recover':'restore','恢复管理'))+
           btn(ready&&w?'domains':'info','设置','brs-config')+'</td></tr>';
@@ -824,22 +839,24 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     const job=dashboard.build;
     const tools='<div class="brs-tools"><div class="brs-line">'+
       iconBtn('add','添加站点','plus','brs-primary')+
-      btn('idc','安装 RustIDC','brs-soft')+
+      btn('quick','快捷安装','brs-soft')+btn('market','应用市场','brs-link')+
       iconBtn('discover','扫描接管','radar','brs-soft','title="自动扫描本机正在运行的 Rust 服务并无损接管"')+
       (job?btn('build',job.done?'编译任务':'正在编译 · 查看进度',job.done?'':'brs-link'):'')+helpButton()+'</div>'+
       '<div class="brs-line"><select data-category aria-label="分类">'+[['all','全部分类'],['website','已绑域名'],['project','独立服务']].map(([key,title])=>option(key,title,list.kind)).join('')+'</select>'+
       '<select aria-label="筛选运行状态" data-filter>'+filter+'</select>'+
       '<div class="brs-search"><input type="search" aria-label="搜索名称或域名" placeholder="域名、服务名、备注或端口" autocomplete="off" value="'+esc(list.query)+'">'+
       svgButton('search','搜索','search')+'</div>'+svgButton('home','刷新','refresh')+'</div></div>';
-    const warning=(!p.nginx||!p.systemd)?'<p class="brs-hint brs-bad">请先检查 '+(!p.nginx?'Nginx ':'')+(!p.systemd?'systemd':'')+'，当前环境无法建站。</p>':'';
+    const warning=!p.systemd?'<p class="brs-hint brs-bad">需要 systemd 才能托管程序。</p>':!p.nginx?'<p class="brs-hint">当前可运行内部服务。绑定网站域名还需要 Nginx。</p>':'';
     paint(tools+warning+'<div class="brs-grid"></div><div class="brs-paging"><div class="brs-system"><span>宝塔 '+esc(p.panel)+'</span><span>'+esc(p.arch)+'</span>'+envTags+'</div><div class="brs-pages"></div></div>','brs-list');
     drawTable();
   }
   async function home(){
+    wizard=null;
     dashboard=await send({op:'overview'});
     listPage();
   }
   async function syncCurrent(){
+    wizard=null;
     dashboard=await send({op:'overview'});
     const prevSite=current?.selectedSite?.site;
     const fresh=dashboard.sites.find(x=>x.domain===current.domain);
@@ -912,6 +929,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       fact('工作目录',esc(s.cwd||'运行文件所在目录'))+
       fact(verifyLabels[mode],address)+fact('开机启动',s.enabled?'已开启':'已关闭')+
       (web&&!s.external?fact('前端目录',s.frontend?esc(s.frontend)+'　'+esc(s.prefix)+(s.strip?'（转发时去掉前缀）':'（保留前缀）'):'由 Rust 提供页面和接口'):'')+
+      (s.app?fact('应用',esc(s.app.name)+'　'+btn('publish','更新应用','brs-link')):'')+
       (s.external?'':fact('当前版本',esc(s.version)+'　<small>'+esc(s.date)+'</small>')+
       fact('上一版本',esc(s.previous||'暂无')+rollback)+fact('数据目录',esc(s.dataDir)))+
       (s.sha256?fact('程序 SHA-256','<small>'+esc(s.sha256)+'</small>'):'')+'</div>';
@@ -1368,7 +1386,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       (op==='detach'||op==='unlink'?'<label class="brs-field"><span>确认名称</span><div class="brs-flow"><input name="confirm" placeholder="输入 '+esc(current.domain)+'" autocomplete="off"></div></label>':'')+
       '<div class="brs-actions brs-end">'+btn('info','取消')+btn('yes-'+op,'确认'+q[0],'brs-primary')+'</div></div>');
   }
-  function watchBuild(job,formNode){
+  function watchBuild(job,formNode,follow=false){
     show();
     const box=document.createElement('section');
     box.className='brs-job';
@@ -1386,6 +1404,10 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     function render(job){
       if(!root.isConnected||!box.isConnected)return;
       dashboard.build=job;
+      if(follow&&job.done&&job.success&&job.installed){
+        if(job.installed.kind==='website'&&!job.installed.updated)return work(()=>finishApp(job.installed));
+        return appResult(job.installed,'',job.installed.updated);
+      }
       const step=({source:0,capacity:0,transfer:0,deps:1,compile:2,archive:3,verify:3,deploy:4})[job.stage]??0;
       const elapsed=Math.max(0,Math.floor((job.finished||Date.now()/1000)-job.started));
       const heading=job.done?(job.success?'已启动':'任务未完成'):'后台任务进行中';
@@ -1413,64 +1435,145 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     if(result.build)return watchBuild(result.build,qs('form[data-op]'));
     await home();show(result.message);
   }
-  async function idcForm(){
-    show('正在检查 Nginx、MySQL 和内置网站包…','busy');
-    let env;
-    try{env=await send({op:'rustidcCheck'});}
-    catch(e){
-      show();
-      paint(bar('安装 RustIDC')+'<div class="brs-hint brs-bad">'+esc(e.message)+'</div>'+
-        '<p>需要宝塔 Linux 13.x、x86_64、systemd、Nginx 与本机 MySQL 8.4、8.0 或 5.7.43 以上的 5.7 版本。</p>'+
-        '<div class="brs-actions">'+btn('idc','重新检查','brs-primary')+btn('home','返回列表')+'</div>');
-      return;
+  let wizard=null;
+  const repoURL='https://github.com/touensan/baiyun-bt-rustsite';
+  function projectLink(url,title){
+    if(!/^https:\/\/github\.com\/[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+(?:[\/#].*)?$/.test(url))return '';
+    return '<a class="brs-link" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+title+' ↗</a>';
+  }
+  async function appMarket(){
+    const items=await send({op:'appCatalog'});
+    paint(bar('应用市场',btn('quick','导入应用包','brs-primary'))+
+      '<p class="brs-muted">从开发者的发布页下载独立应用 ZIP，在这里导入。管理器与各个应用分别更新。</p>'+
+      '<div class="brs-catalog">'+items.map(item=>{
+        const site=dashboard.sites.filter(s=>s.app?.id===item.id);
+        return '<article><div class="brs-line"><span class="brs-mark">'+icon(item.id==='pulse'?'radar':'globe')+'</span>'+
+          '<h3>'+esc(item.name)+'</h3><span class="brs-pill">'+esc(item.category)+'</span></div>'+
+          '<p>'+esc(item.description)+'</p><small>'+esc(item.requirements)+'</small>'+
+          (site.length?'<div class="brs-muted">本机已安装 '+site.length+' 个实例，更新请进入对应项目。</div>':'')+
+          '<div class="brs-actions">'+projectLink(item.project,'开源项目')+projectLink(item.packages,'下载应用包')+
+          btn('from-market','导入安装','brs-soft','data-app="'+esc(item.id)+'"')+'</div></article>';
+      }).join('')+'</div><div class="brs-line">'+projectLink(repoURL+'/blob/main/APPS.md','更多项目与收录申请')+
+      projectLink(repoURL+'/blob/main/QUICKSTART.md','开发者适配指南')+'</div>');
+  }
+  function appPicker(update=null,expected=''){
+    wizard={update,expected:update?.app.id||expected};
+    paint(bar(update?'更新应用':'快捷安装',update?'':btn('market','应用市场','brs-soft'))+
+      '<div class="brs-two"><div class="brs-form" data-app-picker>'+
+      (update?'<div class="brs-hint">当前项目 '+esc(update.domain)+'　·　'+esc(update.app.name)+' '+esc(update.version)+
+        '。仅接受同一应用的更高版本。配置和数据库沿用，请先备份。</div>':'')+
+      caption('导入独立应用包')+
+      '<section class="brs-import"><span class="brs-mark">'+icon('folder')+'</span>'+
+      '<h3>选择开发者提供的应用 ZIP</h3><p class="brs-muted">支持 Linux 成品包或 Cargo 源码包，最大 256 MiB。无需解压。</p>'+
+      '<label class="brs-filepick">选择 ZIP 文件<input type="file" data-app-zip accept=".zip,application/zip" aria-label="选择应用 ZIP"></label></section>'+
+      '<div class="brs-pickerline"><span>文件已经在服务器上？</span>'+btn('folder','选择项目目录','brs-link')+'</div>'+
+      '</div><aside class="brs-aside"><h3>如何选择文件</h3><p>第一次使用推荐成品包。源码包需要已配置的隔离构建机。</p>'+
+      '<p>包根目录应有 rustsite.json。请勿上传管理器安装包或 GitHub 自动生成的源码压缩包。</p>'+
+      '<hr class="brs-rule"><h3>安装前会检查什么</h3><p>读取项目名称、版本和环境要求。确认之前不会建站、建库或运行程序。</p>'+
+      projectLink(repoURL+'/blob/main/QUICKSTART.md','查看制作方法')+'</aside></div>');
+  }
+  async function inspectApp(origin){
+    show('正在检查清单、程序架构和版本…','busy');
+    const info=await send({op:'appInspect',...origin}),a=info.app,u=wizard.update;
+    if(wizard.expected&&wizard.expected!==a.id)throw Error('应用 ID 不一致，请选择 '+wizard.expected+' 的应用包。');
+    if(u){
+      const old=u.version.split('.').map(Number),next=info.version.split('.').map(Number);
+      const n=next.findIndex((v,i)=>v!==old[i]);
+      if(n<0||next[n]<old[n])throw Error('运行中版本为 '+u.version+'，所选版本为 '+info.version+'。更新需要更高版本。');
     }
+    wizard.info=info;
+    wizard.origin={...origin,fingerprint:info.fingerprint};
+    const web=a.access==='website',canChoose=a.access==='both';
+    const blocked=info.cargo&&!info.builder;
+    const input=(key,title,type='text',extra='')=>'<input required type="'+type+'" name="'+key+
+      '" aria-label="'+esc(title)+'" autocomplete="'+(type==='password'?'new-password':'off')+'" '+extra+'>';
+    const target=u?'<div class="brs-hint">即将更新 '+esc(u.domain)+'　·　'+esc(u.version)+' → '+esc(info.version)+'。现有配置和数据库保持不变。</div>':
+      (canChoose?field('访问方式','<select name="access" aria-label="访问方式"><option value="project">仅本机访问（无需域名）</option><option value="website">网站（绑定域名）</option></select>'):'')+
+      '<div data-web>'+field('网站域名',input('domain','网站域名','text','placeholder="app.example.com" maxlength="180" autocapitalize="off"'),
+        '使用已解析的空闲域名，放行 80、443 端口。')+'</div>'+
+      '<div data-local>'+field('项目名',input('project','项目名','text','maxlength="48" value="'+esc(a.id)+'"'),
+        a.check==='worker'?'作为后台进程运行，不分配端口。':'只在本机运行，不建网站。管理器自动分配端口。')+'</div>'+
+      (a.mysql?field('MySQL','<select name="db" aria-label="数据库方式"><option value="auto">自动创建数据库和账号（推荐）</option><option value="existing">使用本机已有的空库</option></select>')+
+      '<div data-existing>'+field('数据库名',input('dbName','数据库名'))+field('数据库账号',input('dbUser','数据库账号'))+
+      field('数据库密码',input('dbPass','数据库密码','password'),'仅使用专用空库和受限账号，不要填写 root。')+'</div>':'')+
+      a.fields.map((item,i)=>field(esc(item.label),input('param'+i,item.label,item.type,item.type==='password'?
+        'minlength="12" maxlength="128" placeholder="至少 12 个字符"':''),item.firstBoot?'仅首次启动使用，初始化后自动移除。':'')).join('');
+    const sourceNotice=info.cargo?'<details><summary>查看将发送的 '+info.files.length+' 个源码文件</summary><pre>'+esc(info.files.join('\n'))+'</pre></details>'+
+      (blocked?'<div class="brs-hint brs-bad">尚未配置隔离构建机。请改用成品 ZIP，或请管理员先配置构建机。</div>':
+       field('','<label class="brs-check"><input required type="checkbox" name="allowBuild">我信任源码和依赖，同意将上述文件发到已配置的构建机。</label>')):'';
     show();
-    paint(bar('安装 RustIDC','<span class="brs-pill">v'+esc(env.version)+'</span>')+
-      '<div class="brs-two"><form class="brs-form" data-idc>'+
-      '<div class="brs-hint">环境检查通过　·　宝塔 '+esc(env.panel)+'　·　Nginx　·　MySQL '+esc(env.mysql)+'</div>'+
-      caption('网站地址')+
-      field('网站域名','<input required name="domain" aria-label="网站域名" autocapitalize="off" spellcheck="false" maxlength="180" placeholder="idc.example.com">',
-        '填已解析到本机的空闲域名，不含 https://。已有博客请用新子域名。')+
-      caption('管理员账号')+
-      field('邮箱','<input required type="email" name="email" aria-label="管理员邮箱" maxlength="190" autocomplete="username" placeholder="you@example.com">','以后用这个邮箱登录运营后台。')+
-      field('登录密码','<input required type="password" name="adminPassword" aria-label="登录密码" minlength="12" maxlength="128" autocomplete="new-password" placeholder="至少 12 个字符">','设置独立密码并保存到密码管理器。')+
-      field('','<label class="brs-check"><input required type="checkbox" name="consent">我有权使用该域名，同意新建网站、独立数据库并申请 Let’s Encrypt 免费证书。</label>')+
-      '<div class="brs-actions brs-end">'+submitBtn('安装并开启 HTTPS')+btn('home','取消')+'</div></form>'+
-      '<aside class="brs-aside"><h3>安装前请确认</h3><ol><li>域名已指向这台服务器。</li><li>网站的 80 和 443 端口已放行。</li><li>宝塔中没有同名网站。</li></ol>'+
-      '<hr class="brs-rule"><h3>插件会替你完成</h3><p>创建数据库和专用账号，安装官网和后台，设置开机启动，再申请 HTTPS。</p>'+
-      '<p>无需另装 Rust、上传网站包或填写运行参数。</p></aside></div>');
+    paint(bar((u?'更新 ':'安装 ')+esc(a.name),'<span class="brs-pill brs-pill-green">'+esc(info.version)+'</span>')+
+      '<div class="brs-two"><form data-app-form class="brs-form">'+
+      '<div class="brs-hint">已识别 '+(info.cargo?'Cargo 源码':'Linux 成品')+'　·　'+esc(verifyLabels[a.check])+
+      (info.mysql?'　·　MySQL '+esc(info.mysql):'　·　无需数据库')+'</div>'+target+sourceNotice+
+      field('','<label class="brs-check"><input required name="consent" type="checkbox"><span data-agree></span></label>')+
+      '<div class="brs-actions brs-end">'+btn('reselect','重新选择')+submitBtn('安装')+'</div></form>'+
+      '<aside class="brs-aside"><h3>安装信息</h3><p>应用 ID　'+esc(a.id)+'<br>运行入口　'+esc(info.entry)+'<br>安装规范　v'+esc(a.schema)+
+      '<br>最低管理器版本　'+esc(a.minManager)+'<br>本机管理器　'+esc(dashboard.managerVersion)+'</p><hr class="brs-rule">'+
+      '<h3>请核对来源</h3><p>只运行可信项目。应用不能更新管理器。'+(u?'运行检查失败会尝试恢复旧版，数据库变更不会回退。':'')+'</p>'+
+      '<details><summary>查看'+(!info.cargo&&origin.ticket?' ZIP 的 SHA-256':'文件指纹')+'</summary><small>'+esc(info.fingerprint)+'</small></details></aside></div>');
+    syncAppForm();
   }
-  async function installIdc(f){
-    const inputs=f.elements;
-    const params={op:'rustidcInstall',domain:inputs.domain.value.trim(),email:inputs.email.value.trim(),
-      adminPassword:inputs.adminPassword.value,consent:inputs.consent.checked};
-    show('正在创建数据库、初始化管理员并检查网站，请勿重复提交…','busy');
+  function syncAppForm(){
+    const f=qs('[data-app-form]'),u=wizard.update,a=wizard.info.app;
+    const web=!u&&(a.access==='website'||f.elements.access?.value==='website');
+    const existing=f.elements.db?.value==='existing';
+    for(const [name,on] of [['web',web],['local',!web],['existing',existing]]){
+      const section=qs('[data-'+name+']');
+      if(!section)continue;
+      section.hidden=!on;
+      section.querySelectorAll('input').forEach(el=>el.disabled=!on);
+    }
+    qs('[data-agree]').textContent=u?'已备份程序和数据，同意更新并重启该应用。':
+      '我信任此应用，同意启动程序'+(a.mysql?(existing?'、使用指定空库':'、新建专用数据库'):'')+
+      (web?'。我有权使用该域名，同意建站并申请免费 HTTPS 证书。':'。');
+    const submit=f.querySelector('button[type=submit]');
+    submit.disabled=!!(wizard.info.cargo&&!wizard.info.builder);
+    submit.textContent=u?'更新应用':web?'安装并开启 HTTPS':'安装并启动';
+  }
+  async function installApplication(f){
+    const inputs=f.elements,{info,update,origin}=wizard;
+    const params={...origin,consent:inputs.consent.checked,allowBuild:!!inputs.allowBuild?.checked};
+    if(update)Object.assign(params,{op:'appUpdate',kind:update.kind,domain:update.domain,revision:update.revision});
+    else{
+      const web=!inputs.domain.disabled;
+      Object.assign(params,{op:'appInstall',kind:web?'website':'project',domain:(web?inputs.domain:inputs.project).value.trim(),inputs:{}});
+      info.app.fields.forEach((field,i)=>params.inputs[field.env]=inputs['param'+i].value);
+      if(inputs.db)params.database=inputs.db.value==='auto'?{mode:'auto'}:
+        {mode:'existing',name:inputs.dbName.value.trim(),user:inputs.dbUser.value.trim(),password:inputs.dbPass.value};
+    }
+    show('正在核对应用版本并准备启动，请勿重复提交…','busy');
     const site=await send(params);
-    inputs.adminPassword.value='';
-    await finishIdc(site);
+    f.querySelectorAll('input[type=password]').forEach(x=>x.value='');
+    if(site.build)return watchBuild(site.build,null,true);
+    if(!update&&site.kind==='website')return finishApp(site);
+    appResult(site,'',!!update);
   }
-  function idcResult(site,error){
-    const domain=esc(site.domain);
-    paint(bar(error?'网站已创建，等待 HTTPS':'RustIDC 安装完成')+
+  function appResult(site,error,updated=false){
+    show();
+    const domain=esc(site.domain),admin=site.app?.adminPath,web=site.kind==='website';
+    wizard={site};
+    const address=site.port?'127.0.0.1:'+esc(site.port):'后台进程，无监听端口';
+    paint(bar(error?'网站已创建，等待 HTTPS':esc(site.app.name)+(updated?' 更新完成':' 安装完成'))+
       '<section class="brs-form">'+(error?
-        '<div class="brs-hint brs-bad">'+esc(error)+'</div><p>网站和数据库都已保留。请检查 '+domain+' 的解析、80 和 443 端口。确认后只重试 HTTPS，无需重新安装。证书生效前请勿登录。</p>'+
-        '<div class="brs-actions brs-end">'+btn('idc-retry','重试 HTTPS','brs-primary','data-site="'+domain+'" data-revision="'+esc(site.revision)+'"')+btn('home','查看站点')+'</div>':
-        '<div class="brs-hint">网站已启动，证书已部署，强制 HTTPS 已开启。</div>'+
-        '<div class="brs-facts">'+fact('网站首页','https://'+domain+'/')+fact('运营后台','https://'+domain+'/console/#/admin')+'</div>'+
-        '<p>用刚设置的邮箱和密码登录。打开「系统 → 站点设置」换上自己的名称和图标。</p>'+
-        '<div class="brs-actions brs-end"><a href="https://'+domain+'/console/#/admin" target="_blank" rel="noopener noreferrer">打开运营后台</a>'+btn('home','完成')+'</div>')+'</section>');
+        '<div class="brs-hint brs-bad">'+esc(error)+'</div><p>已保留网站和数据。检查 '+domain+' 的解析与 80、443 端口后重试，无需重新安装。证书生效前请勿登录。</p>'+
+        '<div class="brs-actions brs-end">'+btn('app-retry','重试 HTTPS','brs-primary')+btn('home','查看站点')+'</div>':
+        '<div class="brs-hint">'+(updated?'新版本已通过启动检查。':web?'网站已启动，强制 HTTPS 已开启。':'内部服务已启动，无需域名。')+'</div>'+
+        '<div class="brs-facts">'+fact('应用版本',esc(site.version))+fact(web?'网站首页':'本机服务',web?'https://'+domain+'/':address)+
+        (web&&admin?fact('运营后台','https://'+domain+esc(admin)):'')+'</div>'+
+        '<div class="brs-actions brs-end">'+(web?'<a href="https://'+domain+esc(admin||'/')+'" target="_blank" rel="noopener noreferrer">'+(admin?'打开运营后台':'打开网站')+'</a>':'')+
+        btn('home','完成','brs-primary')+'</div>')+'</section>');
   }
-  async function finishIdc(site){
+  async function finishApp(site){
     show('网站已启动，正在验证域名并申请 HTTPS 证书…','busy');
     try{
-      const data=await send({op:'rustidcHttps',domain:site.domain,revision:site.revision,confirm:site.domain,consent:true});
+      const data=await send({op:'appHttps',domain:site.domain,revision:site.revision,confirm:site.domain,consent:true});
       if(!data.https)throw Error('暂时无法确认 HTTPS 状态。');
-      idcResult(site);
-    }catch(error){idcResult(site,error.message);}
-    show();
+      appResult(site);
+    }catch(error){appResult(site,error.message);}
   }
   async function submit(f){
-    if(f.hasAttribute('data-idc'))return installIdc(f);
+    if(f.hasAttribute('data-app-form'))return installApplication(f);
     if(f.dataset.web)return submitWeb(f);
     const op=f.dataset.op,fields=f.elements;
     const params=op==='create'?{op,domain:fields.domain.value.trim(),kind:f.dataset.kind}:ref(op);
@@ -1546,9 +1649,13 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       current={...s,selectedSite:s.websites?.[0]};
       sslSubTab='current';sslCertCache=null;
     }
-    if(action==='idc')return idcForm();
-    if(action==='idc-retry')return finishIdc({domain:el.dataset.site,revision:el.dataset.revision});
-    if(action==='idc-pending')return idcResult(current,'请检查域名解析和证书状态后再重试。');
+    if(action==='market')return appMarket();
+    if(action==='quick')return appPicker();
+    if(action==='from-market')return appPicker(null,el.dataset.app);
+    if(action==='reselect')return appPicker(wizard.update,wizard.expected);
+    if(action==='publish'&&current?.app)return appPicker(current);
+    if(action==='app-retry')return finishApp(wizard.site);
+    if(action==='app-pending')return appResult(current,'请检查域名解析和证书状态后再重试。');
     if(action==='discover')return discoverPage();
     if(action==='takeover'){
       const idx=Number(el.dataset.discIdx),item=discoverData.items[idx];
@@ -1605,6 +1712,10 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     if(action==='folder'||action==='dir')return picker(el.dataset.path||'');
     if(action==='cancel-dir'){qs('.brs-dialog').close();return;}
     if(action==='use-dir'){
+      if(qs('[data-app-picker]')){
+        qs('.brs-dialog').close();
+        return inspectApp({sourceDir:el.dataset.path});
+      }
       qs('[name=sourceDir]').value=el.dataset.path;
       qs('.brs-dialog').close();
       return inspectFiles();
@@ -1732,6 +1843,13 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     }finally{lock(false);}
   }
   root.addEventListener('change',e=>{
+    if(e.target.matches('[data-app-zip]')){
+      const file=e.target.files?.[0];
+      e.target.value='';
+      if(file)work(async()=>inspectApp(await upload(file)));
+      return;
+    }
+    if(e.target.matches('[data-app-form] select')){syncAppForm();return;}
     if(e.target.matches('[data-file-target]')){
       const file=e.target.files?.[0];
       if(!file)return;

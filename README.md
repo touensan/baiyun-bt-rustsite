@@ -1,23 +1,81 @@
 # 白云宝塔 Rust 站点管理插件
 
-简体中文 · [English](README.en.md) · [下载 rustsite.zip](https://github.com/touensan/baiyun-bt-rustsite/releases/download/v2.7.0/rustsite.zip) · [API 参考](API.md)
+简体中文 · [English](README.en.md) · [下载管理器](https://github.com/touensan/baiyun-bt-rustsite/releases/latest/download/rustsite.zip) · [应用市场](APPS.md) · [开发者适配指南](QUICKSTART.md) · [API](API.md)
 
-在宝塔面板里管理 Rust 网站、接口和后台服务。**2.7.0 已内置 [RustIDC](https://github.com/touensan/RustIDC)**，要搭云服务网站时直接点「安装 RustIDC」，普通 Rust 项目照常点「添加站点」。
+在宝塔里管理 Rust 网站、接口和后台进程。可以直接添加自己的程序，或接管正在运行的服务。**管理器只装一次**，3.0.0 的插件包约 334 KB，不含任何市场应用。想装现成项目时，再下载那个项目的应用包。
 
 ## 先看需要装什么
 
-- **管理器**使用宝塔 Linux 面板 13.x 主账号、x86_64（AMD64）、systemd。网站需要 Nginx（验证版本 1.24.0），独立后台进程无需绑定域名。面板自带 Python，单装管理器无需 MySQL。
-- **预编译程序**无需安装 Rust、Cargo 或 Node.js。打包本插件使用 Rust 1.98.1 和 musl。只有从源码构建自己的项目时才需要匹配项目的 Rust 工具链和独立 SSH 构建机。[构建说明](BUILD.md)
-- **用内置 RustIDC 建站**请在软件商店启动本机 MySQL（3306、InnoDB），推荐 **8.4**，也支持 8.0 和 5.7.43 起的 5.7。数据库和账号由插件创建。准备一个已解析、没有建过站的域名，放行网站 80/443。不要开放公网数据库端口。网站和数据库所在磁盘建议各留 21 GiB 以上可用空间并保留超过 10% 的空间和 inode。
+- **管理 Rust 程序**需要宝塔 Linux 面板 **13.x** 主账号、Linux x86_64（AMD64）和 systemd。宝塔自带 Python。只跑内部服务时可以没有域名、Nginx 和数据库。
+- **对外建站**另需 Nginx（验证版本 1.24.0）、已解析的空闲域名、网站端口 80 和 443。保留原来的 WordPress 网站和数据库。
+- **运行成品包**无需安装 Rust、Cargo 或 Node.js。示例用 Rust 1.98.1 编译。仅导入 Cargo 源码时需要管理员事先配置[独立构建机](BUILD.md#为源码导入配置独立构建机)。
+- **需要数据库的应用**可在宝塔软件商店启动本机 MySQL（3306、InnoDB），推荐 **8.4**，也支持 8.0 和自 5.7.43 起的 5.7。具体还要符合应用自身要求。网站和数据库所在磁盘建议各留 21 GiB 以上可用空间，并保留超过 10% 的空间和 inode。
 - **用 AI 自动安装**需要执行机有 Python 3.10+，面板提供可信 HTTPS 地址和可访问的端口。手动安装无需开启 API。
+
+<details>
+<summary>查看 MySQL 验证版本和限制</summary>
 
 已用 RustIDC v0.1.0 在 **MySQL 5.7.43、8.0.46、8.4.13** 的独立空库验证建表、创建管理员和去掉初始密码配置后重启。其他小版本没有逐一验证。一键安装不支持 MySQL 5.6、5.7.42 及更早版本、9.x、MariaDB、PostgreSQL、SQLite 或远程数据库。已有博客无需改库或换版本，环境不兼容时另选服务器。
 
-![软件商店运行环境示意](docs/images/guide-environment.png)
+</details>
+
+选择[手动安装](#手动安装)或[让 Codex、Claude Code 全自动安装](#全自动安装)。已经装好管理器，可直接看[快捷安装应用](#快捷安装应用)。
+
+## 手动安装
+
+1. 下载 **[rustsite.zip](https://github.com/touensan/baiyun-bt-rustsite/releases/latest/download/rustsite.zip)**，保持原样，别解压。[校验文件](https://github.com/touensan/baiyun-bt-rustsite/releases/latest/download/rustsite.zip.sha256)供核对。GitHub 的 Source code 不能直接导入。
+2. 打开宝塔「软件商店 → 第三方应用 → 导入插件」，上传这个 ZIP。核对名称「Rust 站点管理」和版本后确认。已有兼容版本就跳过。使用 2.6.0 或 2.7.0 时，先备份配置、站点数据和数据库，保留旧包，再单独升级管理器。
+
+![在宝塔第三方应用导入管理器](docs/images/guide-import.png)
+
+3. 在「软件商店 → 已安装」点「Rust 站点管理」旁的「设置」。**管理自己的项目**就选「添加站点」或「扫描接管」。已运行的服务在列表里管理，无需接入市场。
+
+![默认进入 Rust 项目列表](docs/images/plugin-start.png)
+
+第一次可以点「添加站点 → 暂不绑定」，填一个项目名，选择「内置示例」并创建。在「运行概况」检查服务。准备好域名后到「域名管理」绑定，再到「SSL 证书」检查覆盖情况。运行中的 Rust 项目可点「扫描接管」。
+
+![日间模式下的网站、API 和后台服务列表](docs/images/rustsite-2.6-list-light.png)
+
+## 快捷安装应用
+
+### 1. 从开源项目下载
+
+点 **应用市场**，可以先看「开源项目」，再点「下载应用包」。第一次建议用 **Linux 成品 ZIP**。例如 [Pulse](examples/pulse/README.md) 是一个本机服务，[RustIDC](https://github.com/touensan/RustIDC) 是一个网站。每个项目都自行发版。
+
+![应用市场可打开开源项目和下载页](docs/images/app-market.png)
+
+### 2. 回来导入
+
+点项目旁的 **导入安装 → 选择 ZIP 文件**。已有文件也可以从首页点「快捷安装」。这里上传的是应用开发者提供的 ZIP。请把 `rustsite.zip` 留在宝塔软件商店使用。
+
+![导入成品包或源码包，也可以选择服务器目录](docs/images/app-pick.png)
+
+### 3. 只填应用需要的内容
+
+**本机服务**不需要域名。下面的 Pulse 连数据库也不需要，保留项目名，确认来源后点「安装并启动」。支持两种访问方式的应用，可选「仅本机访问」或「网站」。
+
+![无需域名的内部服务](docs/images/app-local.png)
+
+**网站**填已解析的域名。需要 MySQL 时，默认自动创建独立数据库和账号。已有专用空库可以选「使用本机已有的空库」，填库名、账号和密码。不要使用博客的库或 root。其余输入项由应用决定。确认后点「安装并开启 HTTPS」。
+
+<details>
+<summary>查看网站示例和证书重试方法</summary>
+
+![按安装清单生成的建站表单](docs/images/form-desktop.png)
+
+如提示证书未完成，先检查域名解析与 80、443 端口，再点「重试 HTTPS」。已关窗口时从列表点「继续 HTTPS」。保留原站和数据库，避免重复安装。[RustIDC 图文教程](https://github.com/touensan/RustIDC/blob/main/docs/baota.md)
+
+</details>
+
+### 更新已有应用
+
+先备份项目和数据库。进入该项目的「运行概况 → 更新应用」，选同一应用的新版 ZIP。普通更新只接受更高版本。恢复旧程序需要明确选择回退，数据库需单独恢复。安装和更新应用都不会替换管理器。应用要求更新的管理器或不支持当前规范时会停止。
+
+开发者只需让程序读取 `PORT`，在成品或源码旁放一份 `rustsite.json` 描述入口、应用 ID 和版本。可按需声明数据库、表单及健康检查。[最小示例](QUICKSTART.md#最小示例) · [制作两种应用包](QUICKSTART.md#已经有源码或构建产物) · [申请收录项目](APPS.md#提交项目)
 
 ## 全自动安装
 
-**[宝塔 API Skill](https://github.com/touensan/baota-api-skill) 可以用 Codex 或 Claude Code 全自动安装本管理器，也可以连同 RustIDC 一起装。** 如果你更习惯在面板里点按钮，直接看[手动安装](#手动安装)。
+**[宝塔 API Skill](https://github.com/touensan/baota-api-skill) 可以用 Codex 或 Claude Code 全自动安装本管理器，也可在获得授权后独立导入应用。** 如果你更习惯在面板里点按钮，直接看[手动安装](#手动安装)。
 
 ### 第一步　把这段话发给 Codex 或 Claude Code
 
@@ -25,10 +83,10 @@
 
 ```text
 请从 https://github.com/touensan/baota-api-skill
-下载 v1.0.0，检查源码，按当前客户端安装一次。
+下载 v2.0.0，检查源码，按当前客户端安装一次。
 Codex 用 python3 install.py codex
 Claude Code 用 python3 install.py claude
-不要覆盖已有 Skill。进入 baota-panel 目录读 SKILL.md，
+已有同名 Skill 就保留它。进入本次下载的 baota-panel 目录读 SKILL.md，
 运行 python3 bt_api.py public-ip，告诉我白名单该填的 IP。
 只装本地 Skill，等我配置好宝塔再连。
 ```
@@ -51,43 +109,16 @@ Claude Code 用 python3 install.py claude
 
 ```text
 我授权在 https://panel.example.com:8888 通过宝塔 API
-全自动安装 Rust 站点管理器 2.7.0。用 baota-panel 的
+全自动安装 Rust 站点管理器 3.0.0。用 baota-panel 的
 deploy.py manager，先检查面板，再加 --apply 安装。
 密钥用安全输入或私有文件，聊天里不要显示密钥。
 如果已安装就告诉我版本，不覆盖旧插件。
 验证管理器接口。到这里结束，不建站、不建库。
 ```
 
-想搭 RustIDC 网站可以[直接复制整站安装提示词](https://github.com/touensan/baota-api-skill#全自动安装-rustidc)，不用先跑一遍管理器安装。
+要装内部服务可参考[无域名应用提示词](https://github.com/touensan/baota-api-skill#安装无域名应用)。想搭 RustIDC 网站可以[直接复制整站安装提示词](https://github.com/touensan/baota-api-skill#全自动安装-rustidc)，不用先跑一遍管理器安装。
 
 安装后移除本次临时加入的 IP。若只为这一次安装开启 API，且没有其他服务依赖它，可以关回去。请把接口密钥当作面板管理权限保管。[宝塔官方 API 说明](https://docs.bt.cn/user-guide/config/common/panel-api)
-
-## 手动安装
-
-1. 下载 **[rustsite.zip](https://github.com/touensan/baiyun-bt-rustsite/releases/download/v2.7.0/rustsite.zip)**，保持原样，别解压。GitHub 提供的 Source code 是源码，不能导入面板。
-2. 打开宝塔「软件商店 → 第三方应用 → 导入插件」，上传这个 ZIP，核对名称「Rust 站点管理」和版本 2.7.0 后确认。已经安装 2.6.0 时，请先备份配置、数据库并保留旧包，再导入新版本。
-
-![从第三方应用导入 ZIP](docs/images/guide-import.png)
-
-3. 在「软件商店 → 已安装」点「Rust 站点管理」旁的「设置」。
-
-![站点管理器顶部的添加站点、安装 RustIDC 和扫描接管入口](docs/images/plugin-start.png)
-
-### 安装 RustIDC 网站
-
-点 **安装 RustIDC**。环境检查通过后，填写新域名、管理员邮箱和登录密码，勾选授权，点「安装并开启 HTTPS」。插件会校验内置网站包，创建专用数据库、配置启动、清除初始管理员变量，再申请免费证书。不会创建默认密码。
-
-![内置 RustIDC 一键安装表单](docs/images/form-desktop.png)
-
-成功后点「打开运营后台」。如提示证书未完成，先检查域名解析与 80、443 端口，再点「重试 HTTPS」。已关窗口时从列表点「继续 HTTPS」。保留原站和数据库，避免重复安装。[完整安装和换标教程](https://github.com/touensan/RustIDC/blob/main/docs/baota.md)
-
-### 管理其他 Rust 程序
-
-第一次可以点「添加站点 → 暂不绑定」，填一个项目名，选择「内置示例」并创建。在「运行概况」检查服务。准备好域名后到「域名管理」绑定，再到「SSL 证书」检查覆盖情况。运行中的 Rust 项目可点「扫描接管」。
-
-![日间模式下的网站、API 和后台服务列表](docs/images/rustsite-2.6-list-light.png)
-
-宝塔导航图是操作示意，安装表单使用管理器 2.7.0 和示例数据。通用管理界面以 2.6 为例。已验证面板 13.0.0 只读签名接口、隔离装卸、实际程序与 Nginx。隔离安装使用模拟的宝塔写入接口和临时证书，未在公网执行真实签发。
 
 ## 日常管理
 
@@ -105,7 +136,9 @@ deploy.py manager，先检查面板，再加 --apply 安装。
 
 </details>
 
-截图均使用示例数据。修改共享服务会影响关联域名。操作前请备份业务数据、证书与站点配置。只运行可信程序，勿将面板密钥、私钥或未脱敏日志提交到 Issue。
+宝塔导航图是操作示意。快捷安装图取自 3.0.0，通用管理界面部分沿用 2.6，均使用示例数据。已验证面板 13.0.0 只读签名接口、隔离装卸、实际程序与 Nginx。隔离安装使用模拟的宝塔写入接口和临时证书，未在公网执行真实签发。
+
+修改共享服务会影响关联域名。操作前请备份业务数据、证书与站点配置。只运行可信程序，勿将面板密钥、私钥或未脱敏日志提交到 Issue。
 
 ## 服务器推荐 · 推广
 
@@ -115,4 +148,4 @@ deploy.py manager，先检查面板，再加 --apply 安装。
 
 ## 许可
 
-[MIT](LICENSE) · [内置网站的许可与第三方资源](https://github.com/touensan/RustIDC/blob/v0.1.0/NOTICE.md) · 社区第三方插件，与宝塔官方无隶属关系。
+[MIT](LICENSE) · 社区第三方插件，与宝塔官方无隶属关系。

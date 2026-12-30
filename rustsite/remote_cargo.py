@@ -11,10 +11,13 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-BASE = Path("/www/cache/codex-build")
 PIPE = Path("/root/.codex/build-pipeline")
+# Choose once. Never switch profiles to work around an existing node's limits or a build failure.
+MANAGED = PIPE.exists()
+BASE = Path("/www/cache/codex-build" if MANAGED else "/var/cache/rustsite-builder")
 ART = PIPE / "bin/codex-artifact"
-TOOL = BASE / "toolchains/rustup-1.98.1/toolchains/1.98.1-x86_64-unknown-linux-gnu"
+TOOL = (BASE / "toolchains/rustup-1.98.1/toolchains/1.98.1-x86_64-unknown-linux-gnu"
+        if MANAGED else Path("/opt/rustsite-builder/rust"))
 TARGET = "x86_64-unknown-linux-musl"
 LIMIT = 256 * 1024 * 1024
 RUSTFLAGS = "-C target-feature=+crt-static"
@@ -62,7 +65,13 @@ def preflight():
     mem = int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())[1])
     check(mem > 2500000 and os.getloadavg()[0] < 0.85 * os.cpu_count(),
           "构建机当前负载较高或内存不足，请稍后重试。")
-    command(PIPE / "bin/codex-build-budget", "check", 3 * 1024**3)
+    if MANAGED:
+        command(PIPE / "bin/codex-build-budget", "check", 3 * 1024**3)
+    else:
+        check(BASE.is_dir() and not BASE.is_symlink() and BASE.stat().st_uid == 0
+              and not BASE.stat().st_mode & 0o077 and TOOL.resolve().stat().st_uid == 0
+              and all(shutil.which(x) for x in ("zstd", "bwrap", "musl-gcc", "readelf", "systemd-run")),
+              "请检查独立构建机的缓存目录权限、Rust 工具链、musl、zstd 和 bubblewrap。")
 
 
 def receive(request, source):
@@ -172,6 +181,20 @@ def verify_binary(work, binary):
     return folder
 
 
+def send_portable(work, output, key, lock_sha, compiler):
+    # The isolated SSH helper sends the same one-file archive as a managed builder.
+    # No shared writable build tree or persistent application data on a standalone host.
+    bundle = work / "artifact.tar.zst"
+    command("tar", "--sort=name", "--mtime=@0", "--owner=0", "--group=0", "--zstd",
+            "-cf", bundle, "-C", output, ".")
+    size = bundle.stat().st_size
+    check(0 < size <= LIMIT + 1048576)
+    notice("result", size=size, sha256=sha(output / "program"), bundle=sha(bundle),
+           fingerprint=key, cache=False, lock=lock_sha, compiler=compiler)
+    with bundle.open("rb") as stream:
+        shutil.copyfileobj(stream, sys.stdout.buffer, 131072)
+
+
 def build(work, request):
     source = work / "src"
     source.mkdir()
@@ -209,6 +232,16 @@ def build(work, request):
             "musl": command("dpkg-query", "-W", "musl"),
             "lock": lock_sha, "flags": flags, "command": ["cargo"] + flags}
     (work / "spec.json").write_text(json.dumps(spec, sort_keys=True))
+    if not MANAGED:
+        key = hashlib.sha256((sha(archive) + sha(work / "spec.json")).encode("ascii")).hexdigest()
+        home = work / "dependencies"
+        prepare_dir(home)
+        cargo(work, home, ["fetch", "--locked", "--target", TARGET], network=True)
+        notice("compile")
+        cargo(work, home, flags)
+        output = verify_binary(work, binary)
+        notice("archive")
+        return send_portable(work, output, key, lock_sha, compiler)
     key = command(ART, "fingerprint", archive, work / "spec.json")
     store = BASE / "artifacts" / project / key / TARGET
     hit = (store / "manifest.json").is_file()

@@ -1,0 +1,6 @@
+{
+  "entry": "pulse",
+  "version": "1.0.0",
+  "health": "/health",
+  "app": {"schema": 1, "id": "pulse", "name": "Pulse", "access": "internal"}
+}

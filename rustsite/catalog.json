@@ -1,0 +1,20 @@
+[
+  {
+    "id": "rustidc",
+    "name": "RustIDC",
+    "category": "云服务网站",
+    "description": "官网、用户控制台与运营后台。可自动创建专用数据库并配置 HTTPS。",
+    "requirements": "域名 · Nginx · 本机 MySQL",
+    "project": "https://github.com/touensan/RustIDC",
+    "packages": "https://github.com/touensan/RustIDC/releases/latest"
+  },
+  {
+    "id": "pulse",
+    "name": "Pulse",
+    "category": "内部服务示例",
+    "description": "在本机提供健康检查和运行时长接口。提供源码和 Linux 成品两种独立应用包。",
+    "requirements": "无需域名 · 无需数据库",
+    "project": "https://github.com/touensan/baiyun-bt-rustsite/tree/main/examples/pulse",
+    "packages": "https://github.com/touensan/baiyun-bt-rustsite/tree/main/examples/pulse#下载应用包"
+  }
+]

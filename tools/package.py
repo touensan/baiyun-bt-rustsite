@@ -10,12 +10,12 @@ package = Path("rustsite")
 out = Path("output")
 out.mkdir(exist_ok=True)
 files = ["info.json", "install.sh", "icon.svg", "icon.png", "welcome",
-         "rustidc.zip", "index.html", "rustsite_main.py", "manager.py", "cargo_job.py", "remote_cargo.py"]
+         "quick.py", "catalog.json", "index.html", "rustsite_main.py", "manager.py", "cargo_job.py", "remote_cargo.py"]
 meta = json.loads((package / "info.json").read_text())
 assert meta["name"] == "rustsite" and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", meta["versions"])
 assert (package / "icon.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
 assert (package / "welcome").read_bytes() == Path("sample-verified/welcome").read_bytes()
-assert hashlib.sha256((package / "rustidc.zip").read_bytes()).hexdigest() == "febcc6e54090901f89fc5032bc7bc65546a8ab95718c688a3bc9bb3a0e2ea91f"
+assert meta["versions"] == "3.0.0" and not any(name.endswith(".zip") for name in files)
 path = out / "rustsite.zip"
 with zipfile.ZipFile(path, "w") as archive:
     for name in sorted(files):

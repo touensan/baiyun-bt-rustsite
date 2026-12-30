@@ -122,9 +122,17 @@ def execute(manager, options, work, report):
     host = m.builder(manager.root)
     m.require(host, "构建机配置缺失或权限异常。")
     source = work / "source"
-    skipped, fingerprint = m.snapshot(options["sourceDir"], source, cargo=True)
-    m.require(options["fingerprint"] == fingerprint, "识别后源码已变化，请重新识别并确认。")
-    info = m.cargo_info(source, skipped, fingerprint)
+    app = options["op"] in ("appInstall", "appUpdate")
+    if app:
+        info = m.application_tree(manager.root, options, source)
+        m.require(info["cargo"] and info["entry"] == options["entry"] and
+                  options["fingerprint"] == info["fingerprint"], "源码已变化，请重新识别。")
+        if options.get("ticket"):
+            m.remove_file(m.application_file(manager.root, options))
+    else:
+        skipped, fingerprint = m.snapshot(options["sourceDir"], source, cargo=True)
+        m.require(options["fingerprint"] == fingerprint, "识别后源码已变化，请重新识别并确认。")
+        info = m.cargo_info(source, skipped, fingerprint)
     m.require(options["entry"] in info["entries"], "未找到所选 Cargo 启动目标。")
     proof = transfer(host, work, source, info, options, report)
     web = work / "web"
@@ -132,6 +140,8 @@ def execute(manager, options, work, report):
     web.chmod(0o755)
     name = options["entry"].split("/")[1]
     unpack_artifact(work, web / name, proof["sha256"])
+    if app:
+        os.rename(source / "rustsite.json", web / "rustsite.json")
     for filename in info["files"]:
         if m.runtime_asset(filename):
             dst = web / filename
@@ -144,7 +154,10 @@ def execute(manager, options, work, report):
     # Re-acquire the normal publish lock and recheck revision, domain, port,
     # service ownership, website and health. No project lock during compilation.
     try:
-        return manager.dispatch(options)["message"]
+        result = manager.dispatch(options)
+        if app:
+            report("deploy", installed=result)
+        return result["message"]
     finally:
         manager.compiled = None
 
@@ -165,7 +178,7 @@ def worker(job):
         private = work / "request.json"
         options = json.loads(private.read_text())
         private.unlink()
-        m.require(options.get("op") in ("create", "publish") and options.get("cargo") is True
+        m.require(options.get("op") in ("create", "publish", "appInstall", "appUpdate") and options.get("cargo") is True
                   and options.get("entry") == status["target"], "无效的编译任务。")
         os.chdir(m.PANEL)
         sys.path[1:1] = [str(m.PANEL), str(m.PANEL / "class")]

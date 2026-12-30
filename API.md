@@ -1,15 +1,34 @@
-# Rust 站点管理 2.7 · 宝塔原生 API
+# Rust 站点管理 3.0 · 宝塔原生 API
 
-同一个 POST 入口处理插件操作。启用 API 时仅授权实际执行机的公网 IP，密钥仅放在受信任的设备上。可直接使用[宝塔 API Skill](https://github.com/touensan/baota-api-skill) 自动导入管理器和部署 RustIDC。[配图和提示词](README.md#全自动安装)
+同一个 POST 入口处理插件操作。启用 API 时仅授权实际执行机的公网 IP，密钥仅放在受信任的设备上。可直接使用[宝塔 API Skill](https://github.com/touensan/baota-api-skill) 自动导入管理器和独立应用。[配图和提示词](README.md#全自动安装)
 
-### 2.7 内置 RustIDC 0.1.0
+## 快捷安装接口
 
-- `rustidcCheck` 核对架构、服务、磁盘、内置 ZIP 摘要及本机数据库。返回 `panel`、`mysql` 和 `version`，不创建网站或数据库。
-- `rustidcInstall` 仅创建新站。传 `domain`、`email`、`adminPassword`、`consent=true`。必须使用 multipart 的 `options` 文件。域名无需协议，密码至少 12 个字符且不超过 128 字节。不接受外部程序、额外变量或已有项目。成功时返回域名、版本及 `revision`，供下一步使用。
-- `rustidcHttps` 传 `domain`、最新 `revision`、等于域名的 `confirm` 和 `consent=true`。只处理本安装流程创建的单域名网站。已部署有效证书时复用，不替换证书。失败后先查站点、DNS 和端口，只重试这一项。
-- `overview` 顶层新增 `rustidcVersion`，对应托管站点有 `rustidc=true`。管理器不在站点列表返回变量值，也不把初始管理员密码保存到站点或回滚记录。建库后失败会保留数据库供核查。
+3.0.0 使用[应用规范 1](QUICKSTART.md)。原有 2.7 专用安装调用已移除。对 `/plugin?action=a&name=rustsite&s=manage` 发签名 POST。调用时将 JSON 作为 multipart 的 `options` 文件发送。禁止记录表单内容或上传凭据。
 
-安装接口使用管理器内置的 [RustIDC 0.1.0 ZIP](https://github.com/touensan/RustIDC/releases/tag/v0.1.0)。仅有管理器时不会运行网站或访问数据库，环境检查在进入安装向导或调用上述检查和安装操作时进行。
+1. 读 `overview` 的 `managerVersion`、`appSchemas` 和 `sites[].app`。`appCatalog` 返回本地收录的开源项目和下载入口，无需联网。没有收录也可导入。
+2. 用 `upload` 分片上传应用 ZIP，取 `ticket`、`size`。对 `appInspect` 传这两个值，或只传服务器目录 `sourceDir`。核对返回的 `app`、`version`、`cargo` 和 `fingerprint`。成品 ZIP 的指纹为原文件 SHA-256，源码则为文件集合的摘要。
+3. `appInstall` 沿用上一步来源，传 `fingerprint`、`consent=true`、`kind` 和 `domain`。内部服务填 `kind=project`，`domain` 写项目名。网站用 `kind=website` 和已解析的域名。`inputs` 是清单声明的变量名和值。需要 MySQL 时另传 `database`，可用 `{"mode":"auto"}`，或 `mode=existing` 加 `name`、`user`、`password`。不要传额外运行参数。
+4. 源码需确认 `builder`、核对 `files` 并授权 `allowBuild=true`。收到 `build` 后用 `buildStatus` 和任务 `id` 查询进度。检查 `done`、`success`，完成结果在 `installed`。现场超时先查现状。
+5. 新网站调用 `appHttps`，传 `domain`、最新 `revision`、等于域名的 `confirm` 和 `consent=true`。失败先检查 DNS 与端口，只重试此步。健康检查用 `probe`。
+6. 更新用 `appUpdate`。传与新装相同的来源、指纹、项目、授权和最新 `revision`，去掉 `inputs`、`database`。仅接受同一 ID 的更高版本，保留原配置，不重复初始化。回退前另行核对数据库备份。
+
+下面用[Python 客户端](tools/rustsite_api.py)导入已核对来源的 Pulse 成品包。仅在授权安装、项目名空闲时运行。请将 `PULSE_SHA256` 设置为发布者提供的摘要，面板密钥由私密环境提供。
+
+```python
+import os
+from tools.rustsite_api import RustSite
+
+api = RustSite(os.environ["BT_PANEL_URL"], os.environ["BT_API_KEY"])
+ticket = api.upload("pulse-linux-x86_64.zip")
+info = api.call("appInspect", **ticket)
+if (info["cargo"] or info["app"]["id"] != "pulse"
+        or info["fingerprint"] != os.environ["PULSE_SHA256"]):
+    raise ValueError("请重新核对文件")
+site = api.call("appInstall", **ticket, fingerprint=info["fingerprint"],
+                consent=True, kind="project", domain="pulse")
+print(site["version"], site["port"])
+```
 
 ### 2.6 更新要点（通用应用商店标准与全域名可删）
 

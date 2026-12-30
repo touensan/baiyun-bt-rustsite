@@ -6,15 +6,13 @@ Deploy Rust websites, APIs and background workers from BT Panel on Linux. Each s
 
 ## Requirements and automatic installation
 
-Use BT Linux Panel 13.x as the primary administrator, Linux x86_64 and systemd. Sites need Nginx (tested with 1.24.0). The manager needs no database. Prebuilt apps require no Rust installation. The bundled RustIDC release was built with Rust 1.98.1 and Node 22.23.3.
+Use BT Linux Panel 13.x as the primary administrator, Linux x86_64 and systemd. Sites need Nginx (tested with 1.24.0). The manager needs no database. Prebuilt apps require no Rust installation. The optional sample uses Rust 1.98.1. Internal services work without a domain or Nginx. Version 3.0.0 is a standalone 334 KB plugin. Applications are distributed separately.
 
-RustIDC also needs a new DNS name pointing to the server, ports 80 and 443, and local MySQL on port 3306 with InnoDB. Use MySQL 8.4 for new sites. The wizard also accepts 8.0 and 5.7 from 5.7.43. Empty database startup and restart passed on 8.4.13, 8.0.46 and 5.7.43. MariaDB, remote databases and other engines are outside the wizard’s supported range.
+Applications that request MySQL use local InnoDB on port 3306. Use MySQL 8.4 for new sites. The wizard also accepts 8.0 and 5.7 from 5.7.43. Empty database startup and restart of the [RustIDC application](https://github.com/touensan/RustIDC) passed on 8.4.13, 8.0.46 and 5.7.43. MariaDB, remote databases and other engines are outside the wizard’s supported range.
 
-Use [Baota API Skill](https://github.com/touensan/baota-api-skill) with Codex or Claude Code and Python 3.10+ for automatic installation. [Enable the API and allow only the caller’s egress IP](README.md#全自动安装). Keep the key out of chat. To install manually without API access, import **rustsite.zip** in the Software Store. Version 2.7.0 includes [RustIDC](https://github.com/touensan/RustIDC). Choose **安装 RustIDC**, enter your domain, email and a new password, authorize certificate issuance and click **安装并开启 HTTPS**.
+Use [Baota API Skill](https://github.com/touensan/baota-api-skill) with Codex or Claude Code and Python 3.10+ for automatic installation. [Enable the API and allow only the caller’s egress IP](README.md#全自动安装). Keep the key out of chat. The Skill reuses compatible managers. Installing an app cannot upgrade or downgrade an existing manager.
 
-![Install RustIDC](docs/images/form-desktop.png)
-
-![Websites, API servers and background workers in light mode](docs/images/rustsite-2.6-list-light.png)
+![Rust projects](docs/images/plugin-start.png)
 
 ## Install and try the sample
 
@@ -24,6 +22,14 @@ Use [Baota API Skill](https://github.com/touensan/baota-api-skill) with Codex or
 4. Check **运行概况** (Overview). When DNS is ready, add domains under **域名管理** and check coverage under **SSL 证书**.
 
 Tested on BT Linux Panel 13.0.0 with x86_64 Linux, systemd and Nginx. Prebuilt executables run without a Rust installation. **Cargo builds require a separately configured SSH build host and compatible tooling.** No hosted build service is included. See [Build notes](BUILD.md).
+
+## Quick install
+
+Open **应用市场** (App catalog), follow the open source project link, download its application ZIP and return to **导入安装** (Import). Alternatively, choose **快捷安装** (Quick install) for any compatible package. Choose the [Pulse binary](examples/pulse/README.md) to try a local service without a domain. Websites need DNS, Nginx and ports 80 and 443. Only apps that request MySQL show database options.
+
+![Application catalog](docs/images/app-market.png)
+
+To update an app, back up your data and select **运行概况 → 更新应用**. Updates require the same application ID and a higher application version. Downgrades require a separate rollback. Database migrations must be backed up independently. [Manifest format, Cargo source and binary packaging](QUICKSTART.md) · [Submit a project](APPS.md)
 
 ## Manage a service
 
