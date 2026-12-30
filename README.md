@@ -111,7 +111,7 @@
 
 ```text
 请从 https://github.com/touensan/baota-api-skill
-下载 v2.0.0，检查源码，按当前客户端安装一次。
+从 Releases 下载最新正式版，检查源码，按当前客户端安装一次。
 Codex 用 python3 install.py codex
 Claude Code 用 python3 install.py claude
 已有同名 Skill 就保留它。进入本次下载的 baota-panel 目录读 SKILL.md，
@@ -133,11 +133,11 @@ Claude Code 用 python3 install.py claude
 
 ### 第三步　替换示例后发送安装指令
 
-只装管理器就发这一段。请将面板地址和端口换成自己的。宝塔 API Skill 2.0.0 的安装脚本固定使用管理器 3.0.0。要在应用市场直接看到 RustPan，请用上面的[手动安装](#手动安装)导入 3.0.1。
+只装管理器就发这一段。请将面板地址和端口换成自己的。宝塔 API Skill 从 2.1.0 起默认安装最新正式版。升级前请备份配置、站点数据和数据库，保留旧包。若新版遇到问题，可从[发布记录](https://github.com/touensan/baiyun-bt-rustsite/releases) 下载上一版 rustsite.zip，确认数据兼容后手动导入，必要时恢复升级前的备份。
 
 ```text
 我授权在 https://panel.example.com:8888 通过宝塔 API
-全自动安装 Rust 站点管理器 3.0.0。用 baota-panel 的
+全自动安装最新正式版 Rust 站点管理器。用 baota-panel 的
 deploy.py manager，先检查面板，再加 --apply 安装。
 密钥用安全输入或私有文件，聊天里不要显示密钥。
 如果已安装就告诉我版本，不覆盖旧插件。

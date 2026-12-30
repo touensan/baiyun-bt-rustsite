@@ -18,7 +18,7 @@ Use BT Linux Panel 13.x as the primary administrator, Linux x86_64 and systemd. 
 
 Applications that request MySQL use local InnoDB on port 3306. Use MySQL 8.4 for new sites. The wizard also accepts 8.0 and 5.7 from 5.7.43. Empty database startup and restart of the [RustIDC application](https://github.com/touensan/RustIDC) passed on 8.4.13, 8.0.46 and 5.7.43. MariaDB, remote databases and other engines are outside the wizard’s supported range.
 
-Use [Baota API Skill](https://github.com/touensan/baota-api-skill) with Codex or Claude Code and Python 3.10+ for automatic installation. [Enable the API and allow only the caller’s egress IP](README.md#全自动安装). Keep the key out of chat. The Skill reuses compatible managers. Installing an app cannot upgrade or downgrade an existing manager.
+Use [Baota API Skill](https://github.com/touensan/baota-api-skill) with Codex or Claude Code and Python 3.10+ for automatic installation. [Enable the API and allow only the caller’s egress IP](README.md#全自动安装). Keep the key out of chat. Skill 2.1.0 and later install the latest stable manager by default and reuse compatible installations. Back up settings, site data and databases before upgrading. If an update causes problems, check data compatibility before manually importing the previous rustsite.zip from [Releases](https://github.com/touensan/baiyun-bt-rustsite/releases). Restore the matching backup if needed. Installing an app cannot upgrade or downgrade an existing manager.
 
 ![Rust projects](docs/images/plugin-start.png)
 
