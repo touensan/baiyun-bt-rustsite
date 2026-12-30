@@ -18,7 +18,7 @@
 
 **已有服务器？** 装好宝塔面板后，直接[核对运行环境](#先看需要装什么)。
 
-**还没有服务器？我们首推[雨云](https://www.rainyun.com/awa_?s=rustbt)。** 购买云服务器（RCS）时选 Linux x86_64，支持预装宝塔时可以直接勾选。等服务器运行后，从控制台点「管理面板」就能进入宝塔。[雨云开机与面板图解](https://www.rainyun.com/docs/products/rcs/buy/start)
+**如果还没买服务器，我们极力推荐[雨云](https://www.rainyun.com/awa_?s=rustbt)。** 购买云服务器（RCS）时选 Linux x86_64，支持预装宝塔时可以直接勾选。等服务器运行后，从控制台点「管理面板」就能进入宝塔。[雨云开机与面板图解](https://www.rainyun.com/docs/products/rcs/buy/start)
 
 [![雨云新人优惠，邀请码 awa](docs/images/rainyun-offer.png)](https://www.rainyun.com/awa_?s=rustbt)
 
