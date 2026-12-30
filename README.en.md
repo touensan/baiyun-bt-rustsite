@@ -64,3 +64,12 @@ Screenshots use sample data. Restarting a shared service affects all associated 
 ## License
 
 [MIT](LICENSE). Independent community plugin, unaffiliated with BT Panel.
+
+Feedback · [wsygxb@qq.com](mailto:wsygxb@qq.com)
+
+<details>
+<summary>WeChat</summary>
+
+<img src="docs/contact/wechat-feedback.jpg" width="240" alt="WeChat QR code">
+
+</details>

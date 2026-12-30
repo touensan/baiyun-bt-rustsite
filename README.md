@@ -171,3 +171,12 @@ deploy.py manager，先检查面板，再加 --apply 安装。
 ## 许可
 
 [MIT](LICENSE) · 社区第三方插件，与宝塔官方无隶属关系。
+
+问题反馈：[wsygxb@qq.com](mailto:wsygxb@qq.com)
+
+<details>
+<summary>微信</summary>
+
+<img src="docs/contact/wechat-feedback.jpg" width="240" alt="微信二维码">
+
+</details>
