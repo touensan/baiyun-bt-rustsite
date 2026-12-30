@@ -4,6 +4,14 @@
 
 Deploy Rust websites, APIs and background workers from BT Panel on Linux. Each service appears once, whether it has several domains or none. The plugin interface is in Chinese.
 
+## Import packages in 3.1.0
+
+Select multiple application ZIPs in Quick Install or drag them into the queue. Pause and resume in the same window. Review and approve each installation separately. To use an existing server file, browse under an allowed project root or enter its full path. Import standalone ELF files from Add Site.
+
+Prebuilt packages are checked against free space during upload and extraction. Allow space for the staged copy and rollback. Leave at least 20 GiB and more than 10% of disk space and inodes free. ZIPs can contain up to 5,000 entries with 16 MiB of central directory metadata. Source trees remain limited to 64 MiB.
+
+3.1.0 adds [Baiyun Browser](https://github.com/touensan/baiyun-rust-browser) to the application catalog. Verify the package before granting browser sandbox permissions. If no compatible browser is installed, the application downloads Chrome Headless Shell from Google.
+
 ## Prepare a server
 
 Already using BT Panel? [Check the requirements](#requirements-and-automatic-installation) on your existing server.

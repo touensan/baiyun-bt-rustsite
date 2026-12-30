@@ -42,7 +42,7 @@ python3 tools/app.py examples/pulse pulse-source.zip --source
 python3 tools/app.py examples/pulse pulse-linux-x86_64.zip --binary /path/to/target/release/pulse
 ```
 
-工具不会执行应用或编译源码，逐项打印打包文件和 SHA-256。请检查清单、资源和许可，尤其是静态目录下的配置。上传最多 256 MiB，解压后不超过 512 MiB 和 5000 项，源码及资源合计不超过 64 MiB。使用标准 ZIP，去掉隐藏文件、符号链接、私钥、数据库、备份、依赖缓存和 target。应用权限独立于面板，禁止把部署操作做成需要 root 的脚本。
+工具不会执行应用或编译源码，逐项打印打包文件和 SHA-256。请检查清单、资源和许可，尤其是静态目录下的配置。3.1.0 起成品包按磁盘实际安全余量检查上传和展开大小，ZIP 最多 5000 项、中央目录最多 16 MiB，源码及资源合计不超过 64 MiB。使用标准 ZIP，去掉隐藏文件、符号链接、私钥、数据库、备份、依赖缓存和 target。应用权限独立于面板，禁止把部署操作做成需要 root 的脚本。
 
 ## 按需生成表单
 

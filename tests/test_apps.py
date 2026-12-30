@@ -106,7 +106,7 @@ class Applications(unittest.TestCase):
         self.assertTrue(all(x["project"].startswith("https://github.com/")
                             and "version" not in x for x in catalog))
         apps = {item["id"]: item for item in catalog}
-        self.assertTrue({"rustidc", "rustpan", "pulse"}.issubset(apps))
+        self.assertTrue({"rustidc", "rustpan", "baiyun-browser", "pulse"}.issubset(apps))
         self.assertEqual(apps["rustpan"]["project"], "https://github.com/touensan/RustPan")
         self.assertEqual(apps["rustpan"]["packages"], "https://github.com/touensan/RustPan/releases/latest")
         with tempfile.TemporaryDirectory(dir=self.base) as tmp:
@@ -138,6 +138,34 @@ class Applications(unittest.TestCase):
         self.assertFalse(any(self.panel.webroot.iterdir()))
         self.db.query.assert_not_called()
 
+    def test_browser_sandbox_requires_operator_opt_in(self):
+        spec = dict(schema=1, id="baiyun-browser", access="internal")
+        form = dict(op="appInstall", domain="browser", kind="project", consent=True)
+        for override in (dict(browserSandbox="true"), dict(browserSandbox=1)):
+            with self.assertRaises(m.Problem):
+                self.call(dict(form, **override, **self.preview(self.upload(spec))))
+        with self.assertRaises(m.Problem):
+            self.preview(self.upload(dict(spec, browserSandbox=True)))
+        with self.assertRaises(m.Problem):
+            self.call(dict(form, browserSandbox=True, **self.preview(self.upload(dict(spec, id="other")))))
+        for domain, consent in (("locked", {}), ("off", dict(browserSandbox=False)),
+                                ("enabled", dict(browserSandbox=True))):
+            request = dict(form, domain=domain, **consent, **self.preview(self.upload(spec)))
+            out = self.call(request)
+            expected = "user pid net" if domain == "enabled" else "yes"
+            for version in ("1.0.0", "1.1.0"):
+                if version == "1.1.0":
+                    update = dict(op="appUpdate", kind="project", domain=domain, consent=True,
+                                  revision=out["revision"], **self.preview(self.upload(spec, version)))
+                    with self.assertRaises(m.Problem):
+                        self.call(dict(update, browserSandbox=True))
+                    self.call(update)
+                key = m.key_for(domain)
+                unit = m.service(key, self.root / key, self.process.active)
+                self.assertIn("RestrictNamespaces=" + expected, unit.splitlines())
+                for guard in ("NoNewPrivileges=yes", "ProtectSystem=strict", "CapabilityBoundingSet="):
+                    self.assertIn(guard, unit.splitlines())
+
     def test_versions_update_restore_and_record_compatibility(self):
         out = self.call(dict(self.form, **self.preview(self.upload(version="1.9.9"))))
         old = next(self.app.records())
@@ -159,7 +187,7 @@ class Applications(unittest.TestCase):
         m.quick.upgrade({"version": "0.1.0", "env": {}}, {"id": "rustidc", "fields": []}, "0.1.1", True)
 
     def test_reject_incompatible_or_unsafe(self):
-        for bad in [dict(schema=2), dict(minManager="3.1.0"), dict(install="shell"), dict(adminPath="//other"),
+        for bad in [dict(schema=2), dict(minManager="999.0.0"), dict(install="shell"), dict(adminPath="//other"),
                     dict(originEnv="PATH"), dict(originEnv="LD_PRELOAD"), dict(originEnv="DB_PASS"),
                     dict(check="tcp", access="website"), dict(fields=[{"env": "APP", "label": "a", "secret": "x"}])]:
             with self.assertRaises(m.Problem):

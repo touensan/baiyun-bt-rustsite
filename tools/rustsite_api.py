@@ -1,4 +1,4 @@
-"""RustSite 2.2 client. Requires requests. Pass the panel URL and secret from a private store."""
+"""RustSite 3.1 client. Requires requests. Pass the panel URL and secret from a private store."""
 import hashlib
 import json
 import os
@@ -44,15 +44,15 @@ class RustSite:
     def upload(self, path):
         path = Path(path)
         size = path.stat().st_size
-        if not 0 < size <= 256 * 1024**2:
-            raise ValueError("发布文件须为 1 字节至 256 MiB。")
+        if not path.is_file() or size <= 0:
+            raise ValueError("请选择非空发布文件。")
         offset, ticket = 0, ""
         with path.open("rb") as stream:
             while offset < size:
                 part = stream.read(min(size - offset, 2 * 1024**2))
                 if not part:
                     raise RuntimeError("文件在上传时发生变化。")
-                reply = self.call("upload", chunk=part, size=size, offset=offset, ticket=ticket)
+                reply = self.call("upload", chunk=part, chunkSha256=hashlib.sha256(part).hexdigest(), size=size, offset=offset, ticket=ticket)
                 offset += len(part)
                 if reply["offset"] != offset or (ticket and ticket != reply["ticket"]):
                     raise RuntimeError("分片响应异常。")

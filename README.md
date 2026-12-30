@@ -2,9 +2,17 @@
 
 简体中文 · [English](README.en.md) · [下载管理器](https://github.com/touensan/baiyun-bt-rustsite/releases/latest/download/rustsite.zip) · [应用市场](APPS.md) · [开发者适配指南](QUICKSTART.md) · [API](API.md)
 
-在宝塔里管理 Rust 网站、接口和后台进程。可以直接添加自己的程序，或接管正在运行的服务。**管理器只装一次**，3.0.1 的插件包约 334 KB，不含任何市场应用。想装现成项目时，再下载那个项目的应用包。
+在宝塔里管理 Rust 网站、接口和后台进程。可以直接添加自己的程序，或接管正在运行的服务。**管理器只装一次**，3.1.0 的插件包约 339 KB，不含任何市场应用。想装现成项目时，再下载那个项目的应用包。
 
 **会用宝塔面板安装 WordPress，就能照着这份图文教程装好 Rust 站点管理器。**
+
+## 导入大安装包
+
+在「快捷安装」中，可以多选或拖入多个应用 ZIP。文件按队列分片上传，可暂停、继续、重试或移除。保留当前窗口即可续传，刷新后需重新选择。上传完成后逐个查看应用、版本和摘要，分别确认安装。更新已有项目时一次选择一个匹配的包。
+
+已通过 SCP 或网盘将包放到服务器？在服务器文件选择器中浏览，或输入完整路径。可用根目录为 `/www/projects`、`/www/rust`、`/opt/rust-projects` 和 `/www/wwwroot`，建议放在非公开目录。单独的 Linux 可执行文件从「添加站点」导入。
+
+3.1.0 按磁盘可用空间检查成品包，不再设固定上传或展开字节上限。空间预算包含上传副本、解压和原版本保留。分区需保留至少 20 GiB 且超过 10% 可用空间和 10% 可用 inode。ZIP 最多 5000 项，中央目录最多 16 MiB。源码仍限 64 MiB。反向代理需允许 2 MiB 分片及表单开销。
 
 ## 准备一台服务器
 
@@ -58,6 +66,7 @@
 
 - **[RustPan](https://github.com/touensan/RustPan)**　搭建自己的外链网盘，支持付费下载、会员空间和 AI 审核。下载 `rustpan-linux-x86_64.zip`。[网盘安装图解](https://github.com/touensan/RustPan/blob/main/docs/baota.md)
 - **[RustIDC](https://github.com/touensan/RustIDC)**　搭建云服务官网、用户控制台和运营后台。下载名称中带 `rustsite` 的应用包。
+- **[白云浏览器](https://github.com/touensan/baiyun-rust-browser)**　[下载应用 ZIP](https://github.com/touensan/baiyun-rust-browser/releases/latest/download/baiyun-browser-linux-x86_64.zip)。核对来源后，在首次安装时勾选浏览器沙箱权限。已有 Chrome 或 Chromium 会直接复用，缺少内核时由应用从 Google 官方源下载。
 - **[Pulse](examples/pulse/README.md)**　在本机试运行一个服务，不用准备域名或数据库。
 
 3.0.1 的市场新增了 RustPan。已装 3.0.0 的站长也可以[直接下载网盘 ZIP](https://github.com/touensan/RustPan/releases/latest/download/rustpan-linux-x86_64.zip)，在项目列表点「快捷安装」。

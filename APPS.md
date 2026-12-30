@@ -8,6 +8,7 @@
 
 - **[RustIDC](https://github.com/touensan/RustIDC)** 提供云服务官网、控制台与运营后台。需要域名、Nginx 和本机 MySQL。[下载名称包含 rustsite 的应用包](https://github.com/touensan/RustIDC/releases/latest) · [安装说明](https://github.com/touensan/RustIDC/blob/main/docs/baota.md)
 - **[RustPan](https://github.com/touensan/RustPan)** 白云Rust外链网盘支持图片和音视频外链、付费下载、付费空间、AI 文件审核与离线语音识别。需要域名、Nginx 和本机 MySQL。默认自动建库，填写域名和管理员密码即可。[下载 Linux x86_64 成品 ZIP](https://github.com/touensan/RustPan/releases/latest/download/rustpan-linux-x86_64.zip) · [SHA-256](https://github.com/touensan/RustPan/releases/latest/download/SHA256SUMS) · [安装图解与动图](https://github.com/touensan/RustPan/blob/main/docs/baota.md)
+- **[白云浏览器](https://github.com/touensan/baiyun-rust-browser)**　[下载应用 ZIP](https://github.com/touensan/baiyun-rust-browser/releases/latest/download/baiyun-browser-linux-x86_64.zip)。核对来源后，在首次安装时勾选浏览器沙箱权限。已有 Chrome 或 Chromium 会直接复用，缺少内核时由应用从 Google 官方源下载。
 - **[Pulse](examples/pulse/README.md)** 提供本机健康检查与运行时长接口。无需域名和数据库。可下载[独立成品和源码](examples/pulse/README.md#下载应用包)体验两种安装方式。
 
 市场采用随插件发布的[本地目录](rustsite/catalog.json)。RustPan 自 3.0.1 起出现在面板里。已装 3.0.0 的用户可通过上方链接下载网盘 ZIP，从「快捷安装」导入，无需重装管理器。管理器不会主动联系第三方下载或执行应用。

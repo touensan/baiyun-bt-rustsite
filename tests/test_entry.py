@@ -63,7 +63,7 @@ def check():
                     g.api_request = verified
                     session["api_request_tip"] = tip
                     return plugin.manage(None)
-            for op in ("overview buildStatus browse inspect discover takeover unlink web upload create publish "
+            for op in ("overview buildStatus browse inspect discover takeover unlink web upload uploadLimits uploadStatus uploadCancel importPackage create publish "
                        "settings rollback start restart stop detach restore logs probe recover bind unbind "
                        "https issue sslGet sslSave sslClose sslCerts sslDeploy sslRenew siteBackup siteRestore "
                        "siteMeta routeEdit proxyPath serviceSettings serviceBoot switchRelease expose").split():
@@ -79,7 +79,7 @@ def check():
             assert not native({"op": "logs", "text": "a" * 131072})["status"]
             assert not native([])["status"]
             assert not call(path=url+"&s=other")["status"]
-    print("PASS 40 native API operations, form and multipart, rejected invalid contexts")
+    print("PASS 44 native API operations, form and multipart, rejected invalid contexts")
     print("PASS Flask administrator, login, POST, CSRF, routing and multipart contracts")
 
 

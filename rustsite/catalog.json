@@ -18,6 +18,15 @@
     "packages": "https://github.com/touensan/RustPan/releases/latest"
   },
   {
+    "id": "baiyun-browser",
+    "name": "白云浏览器",
+    "category": "Agent 工具",
+    "description": "手机、电脑和 Agent 共用浏览器。支持人工接管、MCP、独立隐身标签和空闲休眠。",
+    "requirements": "Linux x86_64 · 需开启浏览器沙箱 · 无内核时自动下载",
+    "project": "https://github.com/touensan/baiyun-rust-browser",
+    "packages": "https://github.com/touensan/baiyun-rust-browser/releases/latest"
+  },
+  {
     "id": "pulse",
     "name": "Pulse",
     "category": "内部服务示例",

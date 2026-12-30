@@ -19,7 +19,11 @@ Use the exact kind and domain returned by overview to identify the service. For 
 |---|---|
 | [Quick install](API.md#快捷安装接口) | appCatalog, appInspect, appInstall, appUpdate, appHttps. Submit options as a multipart file. |
 | Inventory | overview, discover, takeover, unlink |
-| Deployment | browse, inspect, upload, create, publish, buildStatus, rollback |
+| Deployment | browse, inspect, upload, uploadLimits, uploadStatus, uploadCancel, importPackage, create, publish, buildStatus, rollback |
 | Runtime | start, stop, restart, probe, logs, settings, serviceSettings, serviceBoot, switchRelease |
 | Website | expose, web, bind, unbind, routeEdit, proxyPath, siteMeta, siteBackup, siteRestore |
 | Certificates | issue, https, sslSave, sslClose, sslDeploy, sslRenew |
+
+For large files, call uploadLimits, then send sequential chunks with the original size, the confirmed offset and optionally chunkSha256. Query uploadStatus with ticket and size before retrying. Use uploadCancel to discard a ticket. For server files, browse with packages=true and pass a permitted absolute path to importPackage. Only pass the resulting ticket and size to inspection. Each package needs separate approval.
+
+For a trusted baiyun-browser installation, an operator may explicitly set browserSandbox=true on appInstall to allow user, pid and net namespaces for this service. The default remains restricted.

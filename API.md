@@ -126,9 +126,13 @@ if not job["success"]:
 | op | 参数和用途 |
 | --- | --- |
 | overview | 无额外参数。返回 platform、sites 和最近的 build，sites 同时包含网站和独立项目 |
-| browse | path 留空列出允许的目录根，传绝对路径列出下级文件夹 |
+| browse | path 留空列出允许的目录根，传绝对路径列出下级文件夹。packages=true 时额外返回 files，含 path 和 size |
 | inspect | 传 sourceDir，或上传返回的 ticket 和 size。返回 entries、entry、fronts 等，目录还返回 fingerprint |
-| upload | 传总字节数 size 和偏移 offset，首片从 0 开始，后续带上一次返回的 ticket 和 offset。每片 2 MiB，末片取余量，文件最大 256 MiB。可直接使用 api.upload(path) |
+| uploadLimits | 返回当前可写字节 available 与分片大小 chunkSize，解压另计 |
+| uploadStatus | 传 ticket、size，返回服务端已收 offset。未完成的上传闲置一小时后可能被清理，仅对原文件续传 |
+| uploadCancel | 传 ticket，移除该上传的暂存文件，不删除服务器原文件 |
+| importPackage | 传允许目录下的绝对文件路径 path，返回 ticket、size、offset、sha256。只向安装和识别操作传 ticket、size |
+| upload | 传总字节数 size 和偏移 offset，首片从 0 开始，后续带上一次返回的 ticket 和 offset。每片 2 MiB，末片取余量，可选 chunkSha256 为本片小写 SHA-256。按实际剩余容量检查。可直接使用 api.upload(path) |
 | create | 传定位字段、程序来源和运行参数。网站自动建站，域名必须未占用 |
 | publish | 写入。更换程序或重新编译，传新来源和需要的运行参数 |
 | buildStatus | 用 create 或 publish 返回的 build.id 作为 id。后台任务完成后检查 done 和 success。一次一个任务，仅保留最近一次状态 |
@@ -161,3 +165,7 @@ print(api.call("restart", **ref))
 ```
 
 插件的下线操作是解除托管。永久删除宝塔网站或业务数据不属于插件现有操作。
+
+### 浏览器沙箱
+
+3.1.0 仅在白云浏览器首次 appInstall 时接受布尔值 browserSandbox。核实包来源并经管理员同意后，传 true 允许该服务创建 user、pid、net 命名空间。默认禁止。安装包不能自行声明授权。更新同一应用继承原设置。

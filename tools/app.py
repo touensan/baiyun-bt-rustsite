@@ -1,6 +1,6 @@
 """Create a standalone application ZIP from an explicit list of files. No Cargo execution."""
 import argparse
-import hashlib
+import shutil
 from pathlib import Path
 import sys
 import zipfile
@@ -39,20 +39,25 @@ def pack(root, output, binary=None):
                 files[rel.as_posix()] = path
     m.require(all(p.is_file() and p.absolute() == p.resolve() for p in files.values()),
               "打包文件不能是链接。")
-    m.require(len(files) <= 5000 and sum(p.stat().st_size for p in files.values()) <=
-              (m.MAX_RELEASE if binary else 64 * m.MIB), "请精简项目文件。")
+    m.require(len(files) <= 5000 and (binary or sum(p.stat().st_size for p in files.values()) <= 64 * m.MIB), "请精简项目文件。")
     if not binary:
         m.require(any(name.endswith(".rs") for name in files), "源码包缺少 .rs 文件。")
-    with zipfile.ZipFile(output, "x") as archive:
-        for name, path in sorted(files.items()):
-            entry = zipfile.ZipInfo(name)
-            entry.external_attr = (0o100755 if path == binary else 0o100644) << 16
-            archive.writestr(entry, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
-            print(name)
-    if output.stat().st_size > m.MAX_UPLOAD:
-        output.unlink()
-        raise m.Problem("压缩包超过 256 MiB，请精简。")
-    print(hashlib.sha256(output.read_bytes()).hexdigest(), output)
+    with output.open("xb") as dest:
+        try:
+            with zipfile.ZipFile(dest, "w") as archive:
+                for name, path in sorted(files.items()):
+                    entry = zipfile.ZipInfo(name)
+                    entry.external_attr = (0o100755 if path == binary else 0o100644) << 16
+                    entry.compress_type = zipfile.ZIP_DEFLATED
+                    entry.file_size = path.stat().st_size
+                    with path.open("rb") as src, archive.open(entry, "w") as target:
+                        shutil.copyfileobj(src, target, 1024 * 1024)
+                    print(name)
+            dest.flush()
+        except BaseException:
+            output.unlink()
+            raise
+    print(m.sha_file(output), output)
 
 
 if __name__ == "__main__":

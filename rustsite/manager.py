@@ -32,7 +32,7 @@ _spec.loader.exec_module(quick)
 MIB = 1024 * 1024
 MAX_UPLOAD = 256 * MIB
 CHUNK = 2 * MIB
-MAX_RELEASE = 512 * MIB
+CARGO_RESERVE = 512 * MIB
 RESERVED = quick.RESERVED
 Problem, require = quick.Problem, quick.require
 
@@ -162,43 +162,156 @@ def verify_cert_key_pair(key_pem, csr_pem):
             raise Problem("证书或私钥格式无效，或私钥与证书不匹配。")
 
 
-def available(folder, reserve):
+def upload_capacity(folder, files=1):
+    """Bytes usable without crossing either the space or inode safety floor."""
     space = shutil.disk_usage(folder)
     fs = os.statvfs(folder)
-    require(space.free - reserve >= max(20 * 1024 * MIB, space.total // 10)
-            and (not fs.f_files or fs.f_favail > fs.f_files // 10),
-            "磁盘可用空间不足，已暂停上传和发布。请先在宝塔清理不需要的文件。")
+    if fs.f_flag & os.ST_RDONLY or (fs.f_files and fs.f_favail - files <= fs.f_files // 10):
+        return 0
+    return max(0, space.free - max(20 * 1024 * MIB, space.total // 10) - fs.f_frsize)
+
+
+def available(folder, reserve, files=1):
+    capacity = upload_capacity(folder, files)
+    require(capacity and reserve <= capacity,
+            "磁盘或 inode 可用空间不足，或分区只读。需 %.1f MiB，保留安全余量后可用 %.1f MiB。"
+            % (reserve / MIB, capacity / MIB))
+
+
+def upload_dir(root):
+    uploads = root / "uploads"
+    uploads.mkdir(mode=0o700, exist_ok=True)
+    require(not uploads.is_symlink() and uploads.stat().st_uid == os.geteuid()
+            and uploads.stat().st_mode & 0o077 == 0, "上传目录权限异常。")
+    return uploads
+
+
+def expire_uploads(uploads):
+    cutoff = time.time() - 3600
+    for item in uploads.iterdir():
+        if re.fullmatch(r"[a-f0-9]{32}(?:\.[0-9]+\.part)?", item.name) and item.lstat().st_mtime < cutoff:
+            remove_file(item)
+
+
+def valid_ticket(options):
+    ticket = options.get("ticket")
+    require(isinstance(ticket, str) and re.fullmatch("[a-f0-9]{32}", ticket), "上传编号无效。")
+    return ticket
+
+
+def upload_status(root, options):
+    ticket = valid_ticket(options)
+    uploads = upload_dir(root)
+    if options["op"] == "uploadCancel":
+        remove_file(uploads / ticket)
+        for part in uploads.glob(ticket + ".*.part"):
+            remove_file(part)
+        return {"cancelled": True}
+    size = options.get("size")
+    require(type(size) is int and size > 0, "文件大小无效。")
+    path = uploads / ticket
+    complete = path.exists()
+    if not complete:
+        path = uploads / ("%s.%d.part" % (ticket, size))
+    require(path.is_file() and not path.is_symlink() and path.stat().st_mtime >= time.time() - 3600,
+            "上传已过期或文件大小不匹配，请重新选择。")
+    offset = path.stat().st_size
+    require(offset == size if complete else offset < size and offset % CHUNK == 0,
+            "文件长度异常，请重新上传。")
+    return {"ticket": ticket, "offset": offset, "size": size}
+
+
+def write_block(dst, data):
+    # Preserve sparse regions without allocating a second copy of zero-filled assets.
+    if len(data) >= 65536 and data.count(0) == len(data):
+        dst.seek(len(data), os.SEEK_CUR)
+    else:
+        dst.write(data)
 
 
 def receive(root, options, stream):
-    uploads = root / "uploads"
-    uploads.mkdir(mode=0o700, exist_ok=True)
-    total_size = 0
-    for item in uploads.iterdir():
-        if re.fullmatch("[0-9a-f]{32}", item.name):
-            if time.time() - item.stat().st_mtime > 3600:
-                item.unlink()
-            else:
-                total_size += item.stat().st_size
     size, offset = options.get("size"), options.get("offset")
-    require(type(size) is int and 0 < size <= MAX_UPLOAD and type(offset) is int
-            and 0 <= offset < size and stream is not None, "发布文件需在 1 字节至 256 MB 之间。")
-    ticket = options.get("ticket", "")
-    require(isinstance(ticket, str) and ((not ticket and offset == 0)
-            or (offset and re.fullmatch("[0-9a-f]{32}", ticket))),
-            "上传编号已失效，请重新选择文件。")
-    if not ticket:
+    require(type(size) is int and size > 0 and type(offset) is int and offset % CHUNK == 0
+            and 0 <= offset < size and stream is not None, "发布文件长度或分片位置无效。")
+    uploads = upload_dir(root)
+    if offset:
+        ticket = valid_ticket(options)
+        require(upload_status(root, options)["offset"] == offset, "分片位置不匹配，请查询进度后继续。")
+    else:
+        require(options.get("ticket", "") == "", "首次上传请勿指定上传编号。")
+        expire_uploads(uploads)
         ticket = secrets.token_hex(16)
-    path = uploads / ticket
-    require(not offset or (path.is_file() and path.stat().st_size == offset),
-            "上传中断，请重新选择文件。")
+    available(uploads, size - offset)
     data = stream.read(CHUNK + 1)
     require(len(data) == min(CHUNK, size - offset), "分片不完整，请重新上传。")
-    require(total_size + len(data) <= MAX_UPLOAD * 2, "临时上传空间已满，一小时后会自动清理。")
-    available(root, len(data))
-    with path.open("ab" if offset else "xb") as out:
-        out.write(data)
-    return {"ticket": ticket, "offset": offset + len(data)}
+    if "chunkSha256" in options:
+        require(hashlib.sha256(data).hexdigest() == options["chunkSha256"], "分片摘要不匹配，请重新上传。")
+    # Only complete inputs have a bare ticket filename. A client cannot submit a
+    # shorter declared size to publish a partially uploaded ZIP or executable.
+    path = uploads / ("%s.%d.part" % (ticket, size))
+    with path.open("r+b" if offset else "xb") as out:
+        try:
+            out.seek(offset)
+            write_block(out, data)
+            out.truncate()
+            out.flush()
+        except OSError:
+            out.truncate(offset)
+            raise
+    end = offset + len(data)
+    if end == size:
+        path.rename(uploads / ticket)
+    return {"ticket": ticket, "offset": end}
+
+
+def copy_package(src, dst, size, folder, digest=None):
+    """Stream checked lengths, repeating the free-space check during long writes."""
+    available(folder, size)
+    remaining = size
+    check_after = 64 * MIB
+    while remaining:
+        block = src.read(min(MIB, remaining))
+        require(block, "安装包不完整，请检查源文件。")
+        write_block(dst, block)
+        if digest is not None:
+            digest.update(block)
+        remaining -= len(block)
+        check_after -= len(block)
+        if check_after <= 0 and remaining:
+            available(folder, remaining)
+            check_after = 64 * MIB
+    require(not src.read(1), "安装包大小已变化，请重新选择。")
+    dst.truncate()
+
+
+def import_package(root, options):
+    path, _ = valid_dir(options.get("path"))
+    safe_path(path.name)
+    uploads = upload_dir(root)
+    expire_uploads(uploads)
+    ticket = secrets.token_hex(16)
+    temp = uploads / (ticket + ".0.part")
+    try:
+        with directory_fd(path.parent) as parent:
+            before = os.stat(path.name, dir_fd=parent, follow_symlinks=False)
+            require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and before.st_size > 0,
+                    "请选择独立的 ZIP 或 Linux 可执行文件，不支持链接、目录或特殊文件。")
+            fd = os.open(path.name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=parent)
+            with os.fdopen(fd, "rb") as src:
+                require(os.path.samestat(before, os.fstat(fd)), "安装包已变化，请重新选择。")
+                require(src.read(4) in (b"PK\x03\x04", b"\x7fELF"), "请选择 ZIP 或 Linux 可执行文件。")
+                src.seek(0)
+                digest = hashlib.sha256()
+                with temp.open("xb") as dst:
+                    copy_package(src, dst, before.st_size, uploads, digest)
+                after = os.fstat(fd)
+                require(after.st_ctime_ns == before.st_ctime_ns and after.st_mtime_ns == before.st_mtime_ns
+                        and after.st_size == before.st_size, "文件正在写入，请等待上传完成。")
+        require(elf(temp).startswith(b"\x7fELF") or zipfile.is_zipfile(temp), "安装包损坏，请重新上传。")
+        temp.rename(uploads / ticket)
+    finally:
+        remove_file(temp)
+    return {"ticket": ticket, "size": before.st_size, "offset": before.st_size, "sha256": digest.hexdigest()}
 
 
 def safe_path(name):
@@ -222,16 +335,24 @@ def unpack(source, folder, entry="", inspecting=False, raw=False):
     folder.mkdir(mode=0o755)
     folder.chmod(0o755)
     if elf(source).startswith(b"\x7fELF"):
-        available(folder, source.stat().st_size)
-        shutil.copyfile(source, folder / "server")
+        with source.open("rb") as src, (folder / "server").open("xb") as dst:
+            copy_package(src, dst, source.stat().st_size, folder)
     else:
         require(zipfile.is_zipfile(source), "请选择 Linux 可执行程序或 ZIP 发布包。Windows 程序不能直接运行。")
         try:
+            # ZipFile reads the entire central directory into RAM before listing entries.
+            # Bound metadata separately from file data, including ZIP64 end records.
+            with source.open("rb") as stream:
+                end = zipfile._EndRecData(stream)
+                require(end and 0 < end[zipfile._ECD_ENTRIES_TOTAL] <= 5000
+                        and 0 < end[zipfile._ECD_SIZE] <= 16 * MIB, "ZIP 目录异常或超过 5000 项。")
             with zipfile.ZipFile(source) as bundle:
                 items = bundle.infolist()
                 size = sum(i.file_size for i in items)
-                require(len(items) <= 5000 and size <= MAX_RELEASE, "解压后最多 512 MB、5000 个文件。")
-                available(folder, size)
+                require(len(items) <= 5000, "解压后最多 5000 个文件。")
+                if any(i.filename == "Cargo.toml" for i in items):
+                    require(size <= 64 * MIB, "源码包最多 64 MiB。")
+                available(folder, size, len(items))
                 seen = set()
                 for item in items:
                     name = item.orig_filename
@@ -250,7 +371,7 @@ def unpack(source, folder, entry="", inspecting=False, raw=False):
                         continue
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     with bundle.open(item) as src, dest.open("xb") as dst:
-                        shutil.copyfileobj(src, dst, 128 * 1024)
+                        copy_package(src, dst, item.file_size, folder)
                     require(dest.stat().st_size == item.file_size, "文件大小不一致，请重新上传。")
                     dest.chmod(0o644)
                 for current, dirs, _ in os.walk(folder):
@@ -308,9 +429,9 @@ def browse(options):
     value = options.get("path", "")
     if not value:
         roots = [str(p) for p in PROJECT_ROOTS if p.is_dir() and not p.is_symlink()]
-        return {"path": "", "parent": "", "items": roots, "selectable": False}
+        return {"path": "", "parent": "", "items": roots, "selectable": False, "files": []}
     path, root = valid_dir(value, True)
-    items = []
+    items, files = [], []
     with directory_fd(path) as fd:
         with os.scandir(fd) as children:
             for item in children:
@@ -318,9 +439,15 @@ def browse(options):
                     continue
                 if item.is_dir(follow_symlinks=False):
                     items.append(str(path / item.name))
-                    require(len(items) <= 5000, "子目录过多，请直接填写完整目录路径。")
+                elif options.get("packages") is True and item.is_file(follow_symlinks=False):
+                    meta = item.stat(follow_symlinks=False)
+                    if meta.st_nlink == 1 and (item.name.lower().endswith((".zip", ".elf", ".bin"))
+                                               or meta.st_mode & 0o111):
+                        files.append({"path": str(path / item.name), "size": meta.st_size})
+                require(len(items) + len(files) <= 5000, "文件过多，请直接填写完整路径。")
     return {"path": value, "parent": str(path.parent) if path != root else "",
-            "items": sorted(items, key=str.casefold), "selectable": path != root}
+            "items": sorted(items, key=str.casefold), "selectable": path != root,
+            "files": sorted(files, key=lambda x: x["path"].casefold())}
 
 
 def snapshot(value, dest, cargo=False):
@@ -361,9 +488,7 @@ def snapshot(value, dest, cargo=False):
                 require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1,
                         "目录中有链接或特殊文件，请改用只含程序和资源的独立发布目录。")
                 total += before.st_size
-                require(total <= (64 * MIB if cargo else MAX_RELEASE),
-                        "源码和资源最多 64 MiB。" if cargo else "项目目录超过 512 MiB，请移除缓存和备份。")
-                available(target, before.st_size)
+                require(not cargo or total <= 64 * MIB, "源码和资源最多 64 MiB。")
                 desc = os.open(item.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
                 with os.fdopen(desc, "rb") as src:
                     now = os.fstat(desc)
@@ -371,14 +496,8 @@ def snapshot(value, dest, cargo=False):
                             "目录已发生变化，请重新选择。")
                     digest = hashlib.sha256()
                     with entry.open("xb") as dst:
-                        remaining = before.st_size
-                        while remaining:
-                            block = src.read(min(remaining, 128 * 1024))
-                            require(block, "项目文件正在写入，请等待上传完成。")
-                            dst.write(block)
-                            digest.update(block)
-                            remaining -= len(block)
-                        require(not src.read(1) and os.fstat(desc).st_mtime_ns == before.st_mtime_ns,
+                        copy_package(src, dst, before.st_size, target, digest)
+                        require(os.fstat(desc).st_mtime_ns == before.st_mtime_ns,
                                 "文件已变化，请重新选择项目目录。")
                 entry.chmod(0o644)
                 hashes[name] = digest.hexdigest()
@@ -595,7 +714,7 @@ ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictSUIDSGID=yes
-RestrictNamespaces=yes
+RestrictNamespaces={namespaces}
 LockPersonality=yes
 CapabilityBoundingSet=
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
@@ -608,6 +727,7 @@ StandardError=journal
 WantedBy=multi-user.target
 """.format(key=key, folder=directory, version=release["id"], cwd=cwd,
            restart=release.get("restart", "on-failure"), limits="\n".join(limits),
+           namespaces="user pid net" if release.get("browserSandbox") is True else "yes",
            command=" ".join([program] + args))
 
 
@@ -1001,7 +1121,7 @@ def start_build(root, options, domain):
     require(not old or old["done"], "已有源码任务在执行，点项目列表的「编译任务」查看进度。")
     if old and re.fullmatch("[a-f0-9]{24}", old["id"]):
         shutil.rmtree(root / ("job-" + old["id"]), ignore_errors=True)
-    available(root, MAX_RELEASE)
+    available(root, CARGO_RESERVE)
     job = secrets.token_hex(12)
     work = root / ("job-" + job)
     work.mkdir(mode=0o700)
@@ -2701,12 +2821,15 @@ class Manager:
     def app_options(self, options, record):
         fresh = options["op"] == "appInstall"
         keys = {"op", "kind", "domain", "ticket", "size", "sourceDir", "fingerprint", "consent", "allowBuild"}
-        keys |= {"inputs", "database"} if fresh else {"revision"}
+        keys |= {"inputs", "database", "browserSandbox"} if fresh else {"revision"}
         require(set(options) <= keys and options.get("consent") is True
                 and options.get("kind") in ("website", "project"), "请核对安装参数并确认应用来源可信。")
         with tempfile.TemporaryDirectory(dir=self.root) as tmp:
             info = application_tree(self.root, options, Path(tmp) / "app")
         check_application(info, options, record)
+        if "browserSandbox" in options:
+            require(type(options["browserSandbox"]) is bool and info["app"]["id"] == "baiyun-browser",
+                    "仅白云浏览器可申请此沙箱配置。")
         if info["cargo"]:
             require(options.get("allowBuild") is True, "请确认允许把所列源码发送至已配置的构建节点。")
         # No client-supplied entry, environment, flags, version or database mappings.
@@ -2725,7 +2848,7 @@ class Manager:
         op = {"appInstall": "create", "appUpdate": "publish"}.get(request, request)
         web_ops = WEB_ACTIONS + ("appHttps", "serviceSettings", "serviceBoot", "switchRelease", "expose")
         require(op in ("overview", "appCatalog", "appInspect", "buildStatus", "browse", "inspect", "discover", "takeover", "unlink",
-                       "web", "upload", "create", "publish", "settings", "rollback", "start", "restart",
+                       "web", "upload", "uploadLimits", "uploadStatus", "uploadCancel", "importPackage", "create", "publish", "settings", "rollback", "start", "restart",
                        "stop", "detach", "restore", "logs", "probe", "recover")
                 + web_ops, "不支持的操作。")
         self.root.mkdir(mode=0o700, exist_ok=True)
@@ -2750,6 +2873,14 @@ class Manager:
                 raise Problem("另一个项目操作正在执行，请稍后重试。")
             if op == "takeover":
                 return takeover_service(self.panel, self.root, options)
+            if op == "uploadLimits":
+                uploads = upload_dir(self.root)
+                expire_uploads(uploads)
+                return {"available": upload_capacity(uploads), "chunkSize": CHUNK}
+            if op in ("uploadStatus", "uploadCancel"):
+                return upload_status(self.root, options)
+            if op == "importPackage":
+                return import_package(self.root, options)
             if op == "upload":
                 return receive(self.root, options, stream)
             if op == "appInspect":
@@ -2906,10 +3037,7 @@ class Manager:
             return dict(describe(web, entry, inspecting), sourceDir=source_dir,
                         fingerprint=fingerprint, skipped=count)
         if ticket:
-            require(isinstance(ticket, str) and re.fullmatch("[a-f0-9]{32}", ticket), "上传编号无效。")
-            source = self.root / "uploads" / ticket
-            require(source.is_file() and source.stat().st_size == options.get("size"),
-                    "文件不完整或已过期，请重新上传。")
+            source = application_file(self.root, options)
         else:
             require(self.panel.platform()["sample"], "当前架构没有内置程序。")
             source = SAMPLE
@@ -2933,6 +3061,11 @@ class Manager:
                     and release["app"]["check"] == options["check"], "程序与识别结果不一致，请重新选择。")
         else:
             require("app" not in release, "检测到快捷安装包，请从列表上方的「快捷安装」或项目的「更新应用」导入。")
+        # Privileges come from the operator, never from rustsite.json.
+        if (release.get("app") or {}).get("id") == "baiyun-browser":
+            release["browserSandbox"] = (options.get("browserSandbox") is True
+                                         if options.get("op") == "appInstall"
+                                         else previous.get("browserSandbox") is True)
         sample = options.get("sample") is True
         label = options.get("version") or release["version"] or ("内置欢迎站" if sample else "发布于 " + time.strftime("%m-%d %H:%M:%S"))
         require(isinstance(label, str) and len(label) <= 48 and label.isprintable(), "版本名称最长 48 字。")

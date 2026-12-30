@@ -522,6 +522,19 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
 #brs-app .brs-filepick{display:inline-flex;position:relative;overflow:hidden;padding:7px 17px;border-radius:var(--brs-radius);color:white;background:var(--brs-green);cursor:pointer}
 #brs-app .brs-filepick input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%!important}
 #brs-app .brs-filepick:focus-within{outline:2px solid var(--brs-green);outline-offset:3px}
+#brs-app .brs-import.brs-drag{border-color:var(--brs-green);background:var(--brs-tint)}
+#brs-app .brs-queue{margin-bottom:20px}
+#brs-app .brs-queue-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--brs-line);flex-wrap:wrap}
+#brs-app .brs-queue-item>.brs-grow{flex:1 1 190px}
+#brs-app .brs-queue-item progress{display:block;width:100%;height:6px;accent-color:var(--brs-green);margin-top:5px}
+#brs-app .brs-queue-item .brs-actions{margin-left:auto}
+#brs-app .brs-queue-item small{display:block}
+#brs-app .brs-queue-item small.brs-danger{color:var(--brs-danger)}
+#brs-app [data-app-picker] .brs-zip-path{margin-bottom:10px}
+#brs-app .brs-zip-path{display:flex;gap:8px;align-items:center;min-width:0}
+#brs-app .brs-zip-path .brs-path{min-width:0}
+#brs-app .brs-dirlist button small{margin-left:auto;white-space:nowrap}
+#brs-app .brs-dirlist button[data-do=use-package] .brs-icon{color:var(--brs-link)}
 #brs-app [data-app-form] .brs-field>span{overflow-wrap:anywhere}
 #brs-app [data-app-form] details{margin-bottom:14px;overflow-wrap:anywhere}
 #brs-app [data-app-form] summary,#brs-app .brs-aside summary{cursor:pointer;color:var(--brs-link)}
@@ -534,6 +547,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
   const view=root.querySelector('.brs-view'),note=root.querySelector('.brs-note');
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const paths={
+    archive:'M3 3h18v5H3zM5 8v13h14V8M10 12h4',
     folder:'M2 6a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v10H2zM2 10h20',
     full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
     restore:'M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6',
@@ -670,17 +684,122 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     if(!obj.status||!obj.data)throw Error(typeof obj.msg==='string'?obj.msg:'面板没有返回有效结果。');
     return obj.data;
   }
-  async function upload(file){
-    const size=file.size,step=2*1024*1024;
-    if(!size||size>256*1024*1024)throw Error('请选择不超过 256 MB 的非空发布文件。');
-    let offset=0,ticket='';
-    while(offset<size){
-      show('正在上传 '+Math.floor(100*offset/size)+'%','busy');
-      const part=await send({op:'upload',ticket,offset,size},file.slice(offset,offset+step));
-      if(part.offset!==Math.min(size,offset+step))throw Error('文件传输不完整，请重试。');
-      offset=part.offset;ticket=part.ticket;
+  // Keep the original File object. Never resume by filename or persist panel tickets.
+  const transfers=new WeakMap(),packages=[];
+  const fileSize=n=>{
+    const i=Math.max(0,Math.min(5,Math.floor(Math.log2(n||1)/10)));
+    return (n/1024**i).toFixed(i?1:0)+' '+['B','KiB','MiB','GiB','TiB','PiB'][i];
+  };
+  function transfer(file){
+    if(!transfers.has(file))transfers.set(file,{file,name:file.name,size:file.size,ticket:'',offset:0});
+    return transfers.get(file);
+  }
+  let pauseRequested=false;
+  async function upload(task,report){
+    const {file,size}=task;
+    if(!Number.isSafeInteger(size)||size<=0)throw Error('请选择非空文件。');
+    const limits=await send({op:'uploadLimits'});
+    const step=limits.chunkSize;
+    if(!Number.isSafeInteger(step)||step<=0)throw Error('无法确认服务器分片大小。');
+    if(task.ticket){
+      const status=await send({op:'uploadStatus',ticket:task.ticket,size});
+      if(status.ticket!==task.ticket||status.size!==size||!Number.isSafeInteger(status.offset)||
+        status.offset<task.offset||status.offset>Math.min(size,task.offset+step))throw Error('续传进度不一致，请移除后重新选择文件。');
+      task.offset=status.offset;
     }
+    if(size-task.offset>limits.available)throw Error('剩余分片需要 '+fileSize(size-task.offset)+'，服务器可用 '+fileSize(limits.available)+'。');
+    let percent=-1;
+    while(task.offset<size){
+      if(!root.isConnected||pauseRequested)return null;
+      const {ticket,offset}=task,end=Math.min(size,offset+step);
+      const next=Math.floor(offset*100/size);
+      if(percent!==next){
+        percent=next;
+        show(report+' · '+file.name+'　'+percent+'%','busy');
+        note.insertAdjacentHTML('beforeend',btn('pause-transfer','暂停上传','brs-link'));
+        drawPackages();
+      }
+      const chunk=file.slice(offset,end);
+      const options={op:'upload',ticket,offset,size};
+      if(window.crypto?.subtle){
+        const hash=await crypto.subtle.digest('SHA-256',await chunk.arrayBuffer());
+        options.chunkSha256=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+      }
+      const part=await send(options,chunk);
+      if(part.offset!==end||!part.ticket||(ticket&&ticket!==part.ticket))throw Error('文件传输不完整，请重试。');
+      task.offset=part.offset;task.ticket=part.ticket;
+    }
+    return {ticket:task.ticket,size};
+  }
+  const pathField=action=>'<div class="brs-zip-path"><div class="brs-path">'+
+    input('packagePath','服务器文件路径','','placeholder="输入服务器文件路径或点击选择" spellcheck="false"')+
+    svgButton('package-folder','选择服务器文件','folder')+'</div>'+btn(action,'识别文件')+'</div>';
+  async function serverPackage(){
+    const path=qs('[name=packagePath]').value.trim();
+    if(!path)throw Error('请输入服务器文件路径或点击文件夹选择。');
+    show('正在校验并暂存服务器文件…','busy');
+    const {ticket,size}=await send({op:'importPackage',path});
     return {ticket,size};
+  }
+  function updateCapacity(){
+    const space=qs('[data-space]');
+    if(!space)return;
+    send({op:'uploadLimits'}).then(limits=>{
+      space.textContent='当前可上传 '+fileSize(limits.available)+' · 分片上传，解压另需空间';
+    }).catch(()=>space.textContent='上传时将检查服务器剩余空间');
+  }
+  function drawPackages(){
+    const box=qs('[data-packages]');
+    if(!box)return;
+    const ready=packages.filter(t=>t.origin&&!t.error).length;
+    box.hidden=!packages.length;
+    box.innerHTML='<div class="brs-line"><h3 class="brs-grow">安装包队列　'+ready+' / '+packages.length+' 就绪</h3>'+
+      (packages.some(t=>!t.origin)?btn('queue-resume','继续全部','brs-link'):'')+'</div>'+
+      packages.map((task,i)=>{
+        const id='data-index="'+i+'"',part=task.size?Math.floor(task.offset*100/task.size):0;
+        const state=task.error|| (task.origin?'待确认':task.active?'上传中':task.offset?'已暂停':'等待上传');
+        return '<div class="brs-queue-item"><div class="brs-grow">'+esc(task.name)+
+          '<small'+(task.error?' class="brs-danger"':'')+'>'+esc(state)+' · '+fileSize(task.size)+
+          (!task.origin?' · '+part+'%':'')+'</small>'+
+          (!task.origin?'<progress aria-label="上传进度" value="'+part+'" max="100"></progress>':'')+'</div>'+
+          '<div class="brs-actions">'+(task.origin?btn('queue-open','查看安装','brs-soft',id):
+            !task.active?btn('queue-retry',task.error?'重试':'继续','brs-link',id):'')+
+          btn('queue-remove','移除','brs-link',id)+'</div></div>';
+      }).join('');
+  }
+  async function inspectQueued(task){
+    try{await inspectApp(task.origin);}
+    catch(error){task.error=error.message;drawPackages();updateCapacity();throw error;}
+  }
+  async function pump(tasks){
+    pauseRequested=false;
+    for(const [index,task] of tasks.entries()){
+      if(pauseRequested||!root.isConnected)break;
+      task.active=true;task.error='';drawPackages();
+      try{
+        task.origin=await upload(task,'正在上传 '+(index+1)+' / '+tasks.length);
+      }catch(error){task.error=error.message==='Failed to fetch'?'网络中断，重试可续传':error.message;}
+      finally{task.active=false;drawPackages();}
+    }
+    show();
+    if(tasks.length===1&&tasks[0].origin)return inspectQueued(tasks[0]);
+    updateCapacity();
+    if(pauseRequested)show('已暂停。保留此窗口即可继续上传。');
+    else if(tasks.some(t=>t.error))show('部分文件上传失败，请查看队列并重试。','bad');
+  }
+  async function enqueue(files){
+    if(!files.length)return;
+    if((wizard.update||wizard.expected)&&files.length>1)throw Error('此入口一次选择一个 ZIP，批量上传请使用站点列表的「快捷安装」。');
+    if(files.some(f=>!f.size||!/\.zip$/i.test(f.name)))throw Error('请选择非空的 ZIP 应用包。');
+    const tasks=files.map(transfer);
+    packages.push(...tasks);
+    drawPackages();
+    await pump(tasks);
+  }
+  async function inspectServerPackage(){
+    const origin=await serverPackage(),task={origin,ticket:origin.ticket,name:qs('[name=packagePath]').value.trim(),size:origin.size};
+    packages.push(task);drawPackages();
+    await inspectQueued(task);
   }
   const kindOf=s=>s.kind||'website';
   const hasWeb=s=>!!s.websites?.length;
@@ -972,14 +1091,15 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     }
     if(!edit){
       if(!add)html+=caption('发布新版本')+'<p class="brs-hint">当前运行 '+esc(s.entry||'server')+'。发布将短暂重启，检查失败时自动恢复。原目录的改动需重新发布才会生效。</p>';
-      html+=field('程序来源',radio('source','directory','服务器目录',source)+radio('source','upload','上传发布包',source)+
+      html+=field('程序来源',radio('source','directory','服务器目录',source)+radio('source','package','服务器文件',source)+radio('source','upload','上传发布包',source)+
           (add&&dashboard.platform.sample?radio('source','welcome','内置示例',source):''))+
         '<section data-source="directory">'+field('项目目录','<div class="brs-line"><div class="brs-path">'+
           input('sourceDir','项目目录',s.sourceDir||'','placeholder="/www/wwwroot/my-app" spellcheck="false"')+
           svgButton('folder','选择项目目录','folder')+'</div>'+btn('scan','识别程序')+'</div>',
           '选择含 Cargo.toml 的 Rust 源码目录，或已编译的程序目录。手填路径后点「识别程序」。')+'</section>'+
+        '<section data-source="package">'+field('文件路径',pathField('scan'),'选择服务器上的 Linux 程序或 ZIP，无需再次上传。')+'</section>'+
         '<section data-source="upload">'+field('发布文件','<div class="brs-line"><input aria-label="发布文件" type="file" name="bundle">'+btn('scan','识别程序')+'</div>',
-          '选择 Linux '+esc(dashboard.platform.arch)+' 程序或 ZIP，最多 256 MB。点「识别程序」后上传并读取目录。')+'</section>'+
+          '选择 Linux '+esc(dashboard.platform.arch)+' 程序或 ZIP，按服务器可用空间分片上传。暂停或中断后点「识别程序」继续。')+'</section>'+
         '<section data-source="welcome">'+field('运行文件','<div class="brs-hint brs-tight">内置 Rust HTTP 示例，可直接启动。稍后可在「目录与发布」换成自己的程序。</div>')+'</section>'+
         '<section data-files>'+field('运行文件','<select name="entry" aria-label="运行文件"></select><small data-recognition></small>','','data-target')+
         '<section data-cargo hidden>'+field('编译方式','<div class="brs-cargo-kind">Cargo · Release　<span class="brs-muted">Linux x86_64 · musl</span></div>'+
@@ -1072,9 +1192,15 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     const dir=fields.sourceDir.value.trim();
     const file=fields.bundle.files[0];
     if(local&&!dir)return picker('');
-    if(!local&&!file)throw Error('请先选择要上传的 Linux 程序或 ZIP 文件。');
+    const server=fields.source.value==='package';
+    if(!local&&!server&&!file)throw Error('请先选择要上传的 Linux 程序或 ZIP 文件。');
     syncForm(true);
-    if(!local)selectedUpload=await upload(file);
+    if(!local){
+      pauseRequested=false;
+      selectedUpload=server?await serverPackage():await upload(transfer(file),'正在上传');
+      if(!selectedUpload){show('已暂停。点「识别程序」继续上传。');return;}
+      if(!server)transfers.delete(file);
+    }
     show('正在识别程序和前端资源…','busy');
     const info=await send(Object.assign({op:'inspect'},local?{sourceDir:dir}:selectedUpload));
     fileInfo=info;
@@ -1097,24 +1223,29 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     if(info.cargo&&!info.builder)throw Error('已识别源码。当前面板未配置构建机，请联系管理员，或改选成品目录。');
     show();
   }
-  async function picker(path){
+  async function picker(path,filesOnly=false){
     let box=qs('.brs-dialog');
-    const data=await send({op:'browse',path});
+    const data=await send({op:'browse',path,...(filesOnly?{packages:true}:{})});
+    const files=filesOnly?data.files.filter(f=>!qs('[data-app-picker]')||/\.zip$/i.test(f.path)):[];
+    const title=filesOnly?'选择服务器文件':'选择项目目录';
     if(!box){
       box=document.createElement('dialog');
       box.className='brs-dialog';
-      box.setAttribute('aria-label','选择项目目录');
+      box.setAttribute('aria-label',title);
       box.onclose=()=>box.remove();
       view.appendChild(box);
     }
-    box.innerHTML='<div class="brs-bar"><h3>选择项目目录</h3>'+svgButton('cancel-dir','关闭选择','cross')+'</div>'+
-      '<div class="brs-dialog-body"><div class="brs-line">'+btn('dir','上一级','','data-path="'+esc(data.parent)+'" '+(path?'':'disabled'))+
+    const dir=filesOnly?'package-folder':'dir';
+    box.innerHTML='<div class="brs-bar"><h3>'+title+'</h3>'+svgButton('cancel-dir','关闭选择','cross')+'</div>'+
+      '<div class="brs-dialog-body"><div class="brs-line">'+btn(dir,'上一级','','data-path="'+esc(data.parent)+'" '+(path?'':'disabled'))+
         '<span class="brs-grow">'+esc(data.path||'可用位置')+'</span></div>'+
-        '<div class="brs-line"><input aria-label="筛选目录" name="dirQuery" placeholder="查找当前目录下的文件夹"></div>'+
-        '<div class="brs-dirlist">'+data.items.map(item=>'<button type="button" data-do="dir" data-path="'+esc(item)+'">'+icon('folder')+esc(path?item.split('/').pop():item)+'</button>').join('')+
-        '<p class="brs-muted" '+(data.items.length?'hidden':'')+'>'+(data.items.length?'没有匹配的目录':'没有可进入的子目录')+'</p></div>'+
-        '<p class="brs-muted">进入存放程序的文件夹后点「选择此目录」。运行文件将在下一步识别。</p>'+
-        '<div class="brs-actions brs-end">'+btn('cancel-dir','取消')+btn('use-dir','选择此目录','brs-primary','data-path="'+esc(data.path)+'" '+(data.selectable?'':'disabled'))+'</div></div>';
+        '<div class="brs-line"><input aria-label="筛选目录" name="dirQuery" placeholder="查找当前目录下的'+(filesOnly?'文件或文件夹':'文件夹')+'"></div>'+
+        '<div class="brs-dirlist">'+data.items.map(item=>'<button type="button" data-do="'+dir+'" data-path="'+esc(item)+'">'+icon('folder')+esc(path?item.split('/').pop():item)+'</button>').join('')+
+        files.map(file=>'<button type="button" data-do="use-package" data-path="'+esc(file.path)+'">'+icon('archive')+
+          '<span>'+esc(file.path.split('/').pop())+'</span><small>'+fileSize(file.size)+'</small></button>').join('')+
+        '<p class="brs-muted" '+(data.items.length||files.length?'hidden':'')+'>没有匹配的'+(filesOnly?'文件或':'')+'目录</p></div>'+
+        '<p class="brs-muted">'+(filesOnly?'选择文件后将检查安装包，确认之前不会运行。':'进入存放程序的文件夹后点「选择此目录」。运行文件将在下一步识别。')+'</p>'+
+        '<div class="brs-actions brs-end">'+btn('cancel-dir','取消')+(filesOnly?'':btn('use-dir','选择此目录','brs-primary','data-path="'+esc(data.path)+'" '+(data.selectable?'':'disabled')))+'</div></div>';
     if(!box.open)box.showModal();
   }
   function help(){
@@ -1464,13 +1595,26 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
         '。仅接受同一应用的更高版本。配置和数据库沿用，请先备份。</div>':'')+
       caption('导入独立应用包')+
       '<section class="brs-import"><span class="brs-mark">'+icon('folder')+'</span>'+
-      '<h3>选择开发者提供的应用 ZIP</h3><p class="brs-muted">支持 Linux 成品包或 Cargo 源码包，最大 256 MiB。无需解压。</p>'+
-      '<label class="brs-filepick">选择 ZIP 文件<input type="file" data-app-zip accept=".zip,application/zip" aria-label="选择应用 ZIP"></label></section>'+
-      '<div class="brs-pickerline"><span>文件已经在服务器上？</span>'+btn('folder','选择项目目录','brs-link')+'</div>'+
+      '<h3>选择或拖入应用 ZIP</h3><p class="brs-muted">'+(wizard.expected?'仅导入指定应用。':'支持多选，依次上传，逐个确认安装。')+'无需解压。</p>'+
+      '<label class="brs-filepick">选择 ZIP 文件<input type="file" data-app-zip '+(wizard.expected?'':'multiple ')+
+      'accept=".zip,application/zip" aria-label="选择应用 ZIP"></label><small data-space></small></section>'+
+      '<section class="brs-queue" data-packages hidden></section>'+
+      caption('从服务器导入')+pathField('app-path')+
+      '<div class="brs-pickerline"><span>已有解压后的程序？</span>'+btn('folder','选择项目目录','brs-link')+'</div>'+
       '</div><aside class="brs-aside"><h3>如何选择文件</h3><p>第一次使用推荐成品包。源码包需要已配置的隔离构建机。</p>'+
       '<p>包根目录应有 rustsite.json。请勿上传管理器安装包或 GitHub 自动生成的源码压缩包。</p>'+
       '<hr class="brs-rule"><h3>安装前会检查什么</h3><p>读取项目名称、版本和环境要求。确认之前不会建站、建库或运行程序。</p>'+
       projectLink(repoURL+'/blob/main/QUICKSTART.md','查看制作方法')+'</aside></div>');
+    drawPackages();
+    const area=qs('.brs-import');
+    updateCapacity();
+    area.ondragover=e=>{e.preventDefault();area.classList.add('brs-drag');};
+    area.ondragleave=()=>area.classList.remove('brs-drag');
+    area.ondrop=e=>{
+      e.preventDefault();area.classList.remove('brs-drag');
+      const files=Array.from(e.dataTransfer.files);
+      work(()=>enqueue(files));
+    };
   }
   async function inspectApp(origin){
     show('正在检查清单、程序架构和版本…','busy');
@@ -1506,6 +1650,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       '<div class="brs-two"><form data-app-form class="brs-form">'+
       '<div class="brs-hint">已识别 '+(info.cargo?'Cargo 源码':'Linux 成品')+'　·　'+esc(verifyLabels[a.check])+
       (info.mysql?'　·　MySQL '+esc(info.mysql):'　·　无需数据库')+'</div>'+target+sourceNotice+
+      (!u&&a.id==='baiyun-browser'?field('浏览器沙箱',checkbox('browserSandbox','允许浏览器沙箱创建用户、进程和网络命名空间（仅对可信浏览器开启）'),'未开启时仍可安装，但浏览器内核无法工作。'):'')+
       field('','<label class="brs-check"><input required name="consent" type="checkbox"><span data-agree></span></label>')+
       '<div class="brs-actions brs-end">'+btn('reselect','重新选择')+submitBtn('安装')+'</div></form>'+
       '<aside class="brs-aside"><h3>安装信息</h3><p>应用 ID　'+esc(a.id)+'<br>运行入口　'+esc(info.entry)+'<br>安装规范　v'+esc(a.schema)+
@@ -1538,12 +1683,15 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     else{
       const web=!inputs.domain.disabled;
       Object.assign(params,{op:'appInstall',kind:web?'website':'project',domain:(web?inputs.domain:inputs.project).value.trim(),inputs:{}});
+      if(info.app.id==='baiyun-browser'&&inputs.browserSandbox.checked)params.browserSandbox=true;
       info.app.fields.forEach((field,i)=>params.inputs[field.env]=inputs['param'+i].value);
       if(inputs.db)params.database=inputs.db.value==='auto'?{mode:'auto'}:
         {mode:'existing',name:inputs.dbName.value.trim(),user:inputs.dbUser.value.trim(),password:inputs.dbPass.value};
     }
     show('正在核对应用版本并准备启动，请勿重复提交…','busy');
     const site=await send(params);
+    const index=packages.findIndex(task=>task.origin?.ticket&&task.origin.ticket===origin.ticket);
+    if(index>=0)packages.splice(index,1);
     f.querySelectorAll('input[type=password]').forEach(x=>x.value='');
     if(site.build)return watchBuild(site.build,null,true);
     if(!update&&site.kind==='website')return finishApp(site);
@@ -1562,7 +1710,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
         '<div class="brs-facts">'+fact('应用版本',esc(site.version))+fact(web?'网站首页':'本机服务',web?'https://'+domain+'/':address)+
         (web&&admin?fact('运营后台','https://'+domain+esc(admin)):'')+'</div>'+
         '<div class="brs-actions brs-end">'+(web?'<a href="https://'+domain+esc(admin||'/')+'" target="_blank" rel="noopener noreferrer">'+(admin?'打开运营后台':'打开网站')+'</a>':'')+
-        btn('home','完成','brs-primary')+'</div>')+'</section>');
+        (packages.length?btn('quick','返回安装包队列','brs-soft'):'')+btn('home','完成','brs-primary')+'</div>')+'</section>');
   }
   async function finishApp(site){
     show('网站已启动，正在验证域名并申请 HTTPS 证书…','busy');
@@ -1648,6 +1796,24 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       const s=dashboard.sites[Number(row.dataset.id)];
       current={...s,selectedSite:s.websites?.[0]};
       sslSubTab='current';sslCertCache=null;
+    }
+    if(action==='app-path')return inspectServerPackage();
+    if(action==='package-folder')return picker(el.dataset.path||'',true);
+    if(action==='use-package'){
+      qs('[name=packagePath]').value=el.dataset.path;
+      qs('.brs-dialog').close();
+      return qs('[data-app-picker]')?inspectServerPackage():inspectFiles();
+    }
+    if(action==='queue-resume')return pump(packages.filter(task=>!task.origin));
+    if(action.startsWith('queue-')){
+      const index=Number(el.dataset.index),task=packages[index];
+      if(action==='queue-open')return inspectQueued(task);
+      if(action==='queue-retry')return pump([task]);
+      if(action==='queue-remove'){
+        if(task.ticket)await send({op:'uploadCancel',ticket:task.ticket});
+        packages.splice(index,1);drawPackages();updateCapacity();
+      }
+      return;
     }
     if(action==='market')return appMarket();
     if(action==='quick')return appPicker();
@@ -1844,9 +2010,9 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
   }
   root.addEventListener('change',e=>{
     if(e.target.matches('[data-app-zip]')){
-      const file=e.target.files?.[0];
+      const files=Array.from(e.target.files||[]);
       e.target.value='';
-      if(file)work(async()=>inspectApp(await upload(file)));
+      work(()=>enqueue(files));
       return;
     }
     if(e.target.matches('[data-app-form] select')){syncAppForm();return;}
@@ -1886,7 +2052,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       vaultQuery=e.target.value;
       const body=qs('[data-vault-rows]');if(body&&sslState)body.innerHTML=vaultRowsHtml(sslState);return;
     }
-    if(e.target.name==='sourceDir')syncForm(true);
+    if(e.target.name==='sourceDir'||(e.target.name==='packagePath'&&qs('form[data-op]')))syncForm(true);
     if(e.target.name==='dirQuery'){
       let count=0;
       view.querySelectorAll('.brs-dirlist button').forEach(button=>{
@@ -1899,6 +2065,9 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
   });
   root.addEventListener('keydown',e=>{
     if(e.target.matches('[data-jump]')&&e.key==='Enter'){e.target.blur();return;}
+    if(e.target.name==='packagePath'&&e.key==='Enter'){
+      e.preventDefault();work(qs('[data-app-picker]')?inspectServerPackage:inspectFiles);return;
+    }
     if(e.target.name==='sourceDir'&&e.key==='Enter'){e.preventDefault();work(inspectFiles);return;}
     if(e.target.type==='search'&&!e.target.matches('[data-vault-search]')&&e.key==='Enter'&&!e.isComposing)filterByInput();
   });
@@ -1908,6 +2077,9 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       if(summary.parentElement?.open)summary.scrollIntoView({block:'start'});
     });
     const button=e.target.closest('button[data-do]');
+    if(button?.dataset.do==='pause-transfer'){
+      pauseRequested=true;button.disabled=true;button.textContent='正在暂停';return;
+    }
     if(button)work(()=>act(button.dataset.do,button));
   });
   root.addEventListener('submit',e=>{e.preventDefault();work(()=>submit(e.target));});
