@@ -1752,7 +1752,7 @@ def summarize(record, system):
         return int(value) if value.isdigit() and int(value) < (1 << 60) else 0
     return {"domain": record["domain"], "kind": record.get("kind", "website"), "mode": record["mode"],
             "state": info.get("ActiveState", "inactive"), "pid": number("MainPID"),
-            "app": app_summary(record),
+            "app": app_summary(record), "httpsOnly": bool(current.get("https_only")),
             "rss": number("MemoryCurrent"), "restarts": number("NRestarts"),
             "enabled": info.get("UnitFileState") == "enabled", "revision": record["revision"],
             "port": current["port"], "health": current["health"], "env": sorted(current["env"]),
@@ -2821,6 +2821,9 @@ class Manager:
     def app_options(self, options, record):
         fresh = options["op"] == "appInstall"
         keys = {"op", "kind", "domain", "ticket", "size", "sourceDir", "fingerprint", "consent", "allowBuild"}
+        if fresh and options.get("kind") == "website":
+            keys.add("enableHttps")
+            require(type(options.get("enableHttps", True)) is bool, "请选择是否开启 HTTPS。")
         keys |= {"inputs", "database", "browserSandbox"} if fresh else {"revision"}
         require(set(options) <= keys and options.get("consent") is True
                 and options.get("kind") in ("website", "project"), "请核对安装参数并确认应用来源可信。")
@@ -3158,8 +3161,10 @@ class Manager:
         if installing:
             app = active["app"]
             values, initial_env = quick.parameters(app, options.get("inputs", {}), options.get("database"))
+            # Older API clients follow appInstall with appHttps and expect a protected origin.
+            secure = is_site(new) and options.get("enableHttps", True)
             if app.get("originEnv"):
-                values[app["originEnv"]] = "https://" + domain if is_site(new) else "http://127.0.0.1:%s" % active["port"]
+                values[app["originEnv"]] = ("https://" if secure else "http://") + domain if is_site(new) else "http://127.0.0.1:%s" % active["port"]
             if app.get("mysql"):
                 self.panel.mysql_info()
                 database = options["database"]
@@ -3171,7 +3176,7 @@ class Manager:
                 db_values = dict(database, host="127.0.0.1", port="3306")
                 values.update({env: db_values[key] for key, env in app["mysql"].items()})
             active["env"] = values
-            if is_site(new):
+            if secure:
                 active["https_only"] = True
         pending = directory / "pending.json"
         write(pending, json.dumps({"op": op, "revision": new["revision"]}))
@@ -3211,7 +3216,7 @@ class Manager:
         if installing or options.get("op") == "appUpdate":
             return {"message": "应用已启动并通过检查。", "updated": not installing, "domain": domain, "kind": new["kind"],
                     "revision": new["revision"], "version": active["version"], "port": active["port"],
-                    "app": active["app"]}
+                    "app": active["app"], "httpsOnly": bool(active.get("https_only"))}
         messages = {"create": "网站已启动。解析域名后，点「管理 → SSL」申请证书。" if is_site(new)
                     else "项目已启动，无需域名。可在「管理」检查进程和运行日志。",
                     "publish": "新版已通过检查，可在项目概况恢复上一版。", "rollback": "已恢复上一版程序及其配置。",

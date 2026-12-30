@@ -10,7 +10,7 @@
 2. 用 `upload` 分片上传应用 ZIP，取 `ticket`、`size`。对 `appInspect` 传这两个值，或只传服务器目录 `sourceDir`。核对返回的 `app`、`version`、`cargo` 和 `fingerprint`。成品 ZIP 的指纹为原文件 SHA-256，源码则为文件集合的摘要。
 3. `appInstall` 沿用上一步来源，传 `fingerprint`、`consent=true`、`kind` 和 `domain`。内部服务填 `kind=project`，`domain` 写项目名。网站用 `kind=website` 和已解析的域名。`inputs` 是清单声明的变量名和值。需要 MySQL 时另传 `database`，可用 `{"mode":"auto"}`，或 `mode=existing` 加 `name`、`user`、`password`。不要传额外运行参数。
 4. 源码需确认 `builder`、核对 `files` 并授权 `allowBuild=true`。收到 `build` 后用 `buildStatus` 和任务 `id` 查询进度。检查 `done`、`success`，完成结果在 `installed`。现场超时先查现状。
-5. 新网站调用 `appHttps`，传 `domain`、最新 `revision`、等于域名的 `confirm` 和 `consent=true`。失败先检查 DNS 与端口，只重试此步。健康检查用 `probe`。
+5. 从 3.1.1 起，网站在 `appInstall` 显式传布尔值 `enableHttps=false` 即可使用 HTTP，跳过证书步骤。传 `true` 时先保护 HTTP 入口，兼容旧客户端，省略字段也保留此保护。仅选择 HTTPS 的新网站调用 `appHttps`，传 `domain`、最新 `revision`、等于域名的 `confirm` 和 `consent=true`。失败先检查 DNS 与端口，只重试此步。健康检查用 `probe`。
 6. 更新用 `appUpdate`。传与新装相同的来源、指纹、项目、授权和最新 `revision`，去掉 `inputs`、`database`。仅接受同一 ID 的更高版本，保留原配置，不重复初始化。回退前另行核对数据库备份。
 
 下面用[Python 客户端](tools/rustsite_api.py)导入已核对来源的 Pulse 成品包。仅在授权安装、项目名空闲时运行。请将 `PULSE_SHA256` 设置为发布者提供的摘要，面板密钥由私密环境提供。

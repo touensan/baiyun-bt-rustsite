@@ -95,14 +95,14 @@
 
 ![无需域名的内部服务](docs/images/app-local.png)
 
-**网站**填已解析的域名。需要 MySQL 时，默认自动创建独立数据库和账号。已有专用空库可以选「使用本机已有的空库」，填库名、账号和密码。不要使用其他网站的数据库或 root 账号。其余输入项由应用决定。确认后点「安装并开启 HTTPS」。
+**网站**填已解析的域名。需要 MySQL 时，默认自动创建独立数据库和账号。已有专用空库可以选「使用本机已有的空库」，填库名、账号和密码。不要使用其他网站的数据库或 root 账号。其余输入项由应用决定。从 3.1.1 起，默认点「安装并启动」即可通过 HTTP 访问。需要 HTTPS 时勾选「申请免费证书并强制跳转到 HTTPS」，也可稍后在「SSL 证书」中单独配置。HTTP 连接未加密，登录前建议先启用 HTTPS。
 
 <details>
 <summary>查看网站示例和证书重试方法</summary>
 
 ![按安装清单生成的建站表单](docs/images/form-desktop.png)
 
-如提示证书未完成，先检查域名解析与 80、443 端口，再点「重试 HTTPS」。已关窗口时从列表点「继续 HTTPS」。保留原站和数据库，避免重复安装。[RustIDC 图文教程](https://github.com/touensan/RustIDC/blob/main/docs/baota.md)
+仅勾选 HTTPS 后，若提示证书未完成，先检查域名解析与 80、443 端口，再点「重试 HTTPS」。已关窗口时从列表点「继续 HTTPS」。保留原站和数据库，避免重复安装。[RustIDC 图文教程](https://github.com/touensan/RustIDC/blob/main/docs/baota.md)
 
 </details>
 

@@ -51,11 +51,22 @@ class Applications(unittest.TestCase):
         info = self.call(dict(params, op="appInspect"))
         return dict(params, fingerprint=info["fingerprint"])
 
+    def test_optional_http(self):
+        params = dict(self.form, **self.preview(self.upload()))
+        with self.assertRaises(m.Problem):
+            self.call(dict(params, enableHttps="false"))
+        out = self.call(dict(params, enableHttps=False))
+        self.assertFalse(out["httpsOnly"])
+        record = next(self.app.records())
+        self.assertEqual(record["current"]["env"]["SITE_URL"], "http://" + out["domain"])
+        self.assertNotIn("return 403", self.panel.check(out["domain"], 12, self.process.key).read_text())
+
     def test_isolated_boot_and_https_resume(self):
         phases = []
         self.process.start = lambda r: phases.append(r["env"].copy())
         params = dict(self.form, **self.preview(self.upload()))
-        out = self.call(params)
+        out = self.call(dict(params, enableHttps=True))
+        self.assertTrue(out["httpsOnly"])
         self.assertEqual(len(phases), 2)
         self.assertEqual(phases[0]["INIT"], self.form["inputs"]["INIT"])
         record = next(self.app.records())

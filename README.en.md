@@ -4,6 +4,8 @@
 
 Deploy Rust websites, APIs and background workers from BT Panel on Linux. Each service appears once, whether it has several domains or none. The plugin interface is in Chinese.
 
+Quick Install in 3.1.1 starts websites over HTTP by default. Select the optional certificate and HTTPS redirect during setup or configure SSL later. Enable HTTPS before signing in.
+
 ## Import packages in 3.1.0
 
 Select multiple application ZIPs in Quick Install or drag them into the queue. Pause and resume in the same window. Review and approve each installation separately. To use an existing server file, browse under an allowed project root or enter its full path. Import standalone ELF files from Add Site.

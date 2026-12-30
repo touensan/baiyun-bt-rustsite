@@ -44,8 +44,11 @@ const path = require('node:path');
           {path:'/www/rust/browser.zip',size:3*1024**3},{path:'/www/rust/api.bin',size:7910}]:[]});
         if(op==='importPackage')return ok({ticket:'server',offset:3*1024**3,size:3*1024**3});
         if(op==='inspect')return ok({entries:['server'],entry:'server',fronts:[],dirs:[],args:[]});
+        if(op==='appHttps')return ok({https:true});
+        if(op==='appInstall'&&req.kind==='website')return ok({app:{name:'示例应用'},domain:req.domain,
+          kind:req.kind,version:'1.0.0',revision:'abc',httpsOnly:req.enableHttps});
         if(op==='appInspect'||op==='appInstall')return ok({app:{id:ticket==='server'?'baiyun-browser':'pulse',
-          check:'http',name:'示例应用',fields:[],access:'project',schema:1,minManager:'3.0.0'},
+          check:'http',name:'示例应用',fields:[],access:ticket==='server'?'both':'project',schema:1,minManager:'3.0.0'},
           version:'1.0.0',entry:'server',kind:'project',domain:'pulse',fingerprint:'abc'});
         return Response.json({status:false,msg:'Unexpected '+op});
       };
@@ -107,6 +110,26 @@ const path = require('node:path');
     await ready();
     assert.equal((await ops('appInstall')).at(-1).browserSandbox,true);
     await action('home').click();
+    for(const secure of [false,true]){
+      await action('quick').click();
+      await action('package-folder').click();
+      await page.locator('.brs-dirlist button').first().click();
+      await action('use-package').click();
+      await page.locator('[name=access]').selectOption('website');
+      await page.locator('[name=domain]').fill('demo.example.com');
+      const toggle=page.locator('[name=enableHttps]');
+      assert.equal(await toggle.isChecked(),false);
+      if(secure)await toggle.check();
+      await page.locator('[name=consent]').check();
+      const submit=page.locator('[data-app-form] [type=submit]');
+      assert.equal(await submit.textContent(),secure?'安装并开启 HTTPS':'安装并启动');
+      if(!secure)await shot('http');
+      await submit.click();
+      await page.locator('a[href="'+(secure?'https':'http')+'://demo.example.com/"]').waitFor();
+      assert.equal((await ops('appInstall')).at(-1).enableHttps,secure);
+      assert.equal((await ops('appHttps')).length,Number(secure));
+      await action('home').click();
+    }
     await action('add').click();
     await page.locator('[name=source][value=package]').check();
     await page.locator('[name=packagePath]').fill('/www/rust/api.bin');

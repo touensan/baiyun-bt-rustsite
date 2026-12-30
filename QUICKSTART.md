@@ -84,7 +84,7 @@ python3 tools/app.py examples/pulse pulse-linux-x86_64.zip --binary /path/to/tar
 | `app.id`、`app.name` | ID 以小写字母开头，最多 48 位，仅用小写字母、数字、横线或下划线。展示名默认取 ID。 |
 | `app.check`、`app.access` | 默认 `http` 和 `both`。`website` 必须有域名，`internal` 只在本机运行。`tcp`、`worker` 只支持内部服务。 |
 | `app.mysql` | 省略就不访问数据库。提供库名、账号、密码对应的变量名，主机和端口变量可选。 |
-| `app.originEnv`、`app.adminPath` | HTTP 应用可指定站点根地址变量，以及以 `/` 开头的站内后台路径。内部地址为回环 HTTP，网站为 HTTPS。 |
+| `app.originEnv`、`app.adminPath` | HTTP 应用可指定站点根地址变量，以及以 `/` 开头的站内后台路径。内部地址为回环 HTTP，网站按安装选择使用 HTTP 或 HTTPS。以后变更协议时，请同步检查该变量。 |
 | `app.fields` | 最多 16 个必填项。每项写 `env` 和 `label`，类型可选 `text`（默认）、`email`、`password`。密码至少 12 个字符且不超过 128 字节。 |
 | `firstBoot` | 默认持续提供。为 `true` 时仅用于第一次启动，检查通过后移除并重启。应用负责初始化并保存密码哈希，重启不能要求再输入。 |
 

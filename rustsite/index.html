@@ -925,7 +925,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
           '<td data-label="运行目录" class="brs-path-cell">'+link(ready?dir:'info',programDir(s),'brs-cut')+'</td>'+
           '<td data-label="到期">'+(w&&ready&&w.siteId?link('meta',w.edate&&w.edate!=='0000-00-00'?w.edate:'永久'):'—')+'</td>'+
           '<td data-label="备注">'+(w?.siteId&&ready?link('meta',noteText,'brs-cut brs-comment'):'<span class="brs-cut" title="'+esc(noteText)+'">'+esc(noteText)+'</span>')+'</td>'+
-          '<td data-label="SSL">'+(w&&ready?(s.app&&s.kind==='website'&&s.mode==='running'&&!w.unavailable&&(!w.enabled||!w.forced)?link('app-pending','继续 HTTPS','brs-orange'):link('ssl',certText(w),sslOk?'':'brs-orange')):'—')+'</td>'+
+          '<td data-label="SSL">'+(w&&ready?(s.app&&s.httpsOnly&&s.kind==='website'&&s.mode==='running'&&!w.unavailable&&(!w.enabled||!w.forced)?link('app-pending','继续 HTTPS','brs-orange'):link('ssl',certText(w),sslOk?'':'brs-orange')):'—')+'</td>'+
           '<td class="brs-opts">'+(ready?(w?link('domains','域名'):link('info','状态'))+link('logs','日志')+
           link(live?'restart':'start',live?'重启':'启动'):link(s.pending?'recover':'restore','恢复管理'))+
           btn(ready&&w?'domains':'info','设置','brs-config')+'</td></tr>';
@@ -1536,7 +1536,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       if(!root.isConnected||!box.isConnected)return;
       dashboard.build=job;
       if(follow&&job.done&&job.success&&job.installed){
-        if(job.installed.kind==='website'&&!job.installed.updated)return work(()=>finishApp(job.installed));
+        if(job.installed.httpsOnly&&!job.installed.updated)return work(()=>finishApp(job.installed));
         return appResult(job.installed,'',job.installed.updated);
       }
       const step=({source:0,capacity:0,transfer:0,deps:1,compile:2,archive:3,verify:3,deploy:4})[job.stage]??0;
@@ -1634,7 +1634,9 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     const target=u?'<div class="brs-hint">即将更新 '+esc(u.domain)+'　·　'+esc(u.version)+' → '+esc(info.version)+'。现有配置和数据库保持不变。</div>':
       (canChoose?field('访问方式','<select name="access" aria-label="访问方式"><option value="project">仅本机访问（无需域名）</option><option value="website">网站（绑定域名）</option></select>'):'')+
       '<div data-web>'+field('网站域名',input('domain','网站域名','text','placeholder="app.example.com" maxlength="180" autocapitalize="off"'),
-        '使用已解析的空闲域名，放行 80、443 端口。')+'</div>'+
+        '使用已解析的空闲域名，放行 80 端口。')+
+      field('',checkbox('enableHttps','申请免费证书并强制跳转到 HTTPS（可选）'),
+        '启用需放行 443 端口。HTTP 不加密，登录前建议在「SSL 证书」中开启 HTTPS。')+'</div>'+
       '<div data-local>'+field('项目名',input('project','项目名','text','maxlength="48" value="'+esc(a.id)+'"'),
         a.check==='worker'?'作为后台进程运行，不分配端口。':'只在本机运行，不建网站。管理器自动分配端口。')+'</div>'+
       (a.mysql?field('MySQL','<select name="db" aria-label="数据库方式"><option value="auto">自动创建数据库和账号（推荐）</option><option value="existing">使用本机已有的空库</option></select>')+
@@ -1671,10 +1673,10 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     }
     qs('[data-agree]').textContent=u?'已备份程序和数据，同意更新并重启该应用。':
       '我信任此应用，同意启动程序'+(a.mysql?(existing?'、使用指定空库':'、新建专用数据库'):'')+
-      (web?'。我有权使用该域名，同意建站并申请免费 HTTPS 证书。':'。');
+      (web?'。我有权使用该域名，同意建站。':'。');
     const submit=f.querySelector('button[type=submit]');
     submit.disabled=!!(wizard.info.cargo&&!wizard.info.builder);
-    submit.textContent=u?'更新应用':web?'安装并开启 HTTPS':'安装并启动';
+    submit.textContent=u?'更新应用':web&&f.elements.enableHttps.checked?'安装并开启 HTTPS':'安装并启动';
   }
   async function installApplication(f){
     const inputs=f.elements,{info,update,origin}=wizard;
@@ -1683,6 +1685,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     else{
       const web=!inputs.domain.disabled;
       Object.assign(params,{op:'appInstall',kind:web?'website':'project',domain:(web?inputs.domain:inputs.project).value.trim(),inputs:{}});
+      if(web)params.enableHttps=inputs.enableHttps.checked;
       if(info.app.id==='baiyun-browser'&&inputs.browserSandbox.checked)params.browserSandbox=true;
       info.app.fields.forEach((field,i)=>params.inputs[field.env]=inputs['param'+i].value);
       if(inputs.db)params.database=inputs.db.value==='auto'?{mode:'auto'}:
@@ -1694,22 +1697,23 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     if(index>=0)packages.splice(index,1);
     f.querySelectorAll('input[type=password]').forEach(x=>x.value='');
     if(site.build)return watchBuild(site.build,null,true);
-    if(!update&&site.kind==='website')return finishApp(site);
+    if(!update&&site.httpsOnly)return finishApp(site);
     appResult(site,'',!!update);
   }
   function appResult(site,error,updated=false){
     show();
     const domain=esc(site.domain),admin=site.app?.adminPath,web=site.kind==='website';
+    const base=(site.httpsOnly?'https://':'http://')+domain;
     wizard={site};
     const address=site.port?'127.0.0.1:'+esc(site.port):'后台进程，无监听端口';
     paint(bar(error?'网站已创建，等待 HTTPS':esc(site.app.name)+(updated?' 更新完成':' 安装完成'))+
       '<section class="brs-form">'+(error?
         '<div class="brs-hint brs-bad">'+esc(error)+'</div><p>已保留网站和数据。检查 '+domain+' 的解析与 80、443 端口后重试，无需重新安装。证书生效前请勿登录。</p>'+
         '<div class="brs-actions brs-end">'+btn('app-retry','重试 HTTPS','brs-primary')+btn('home','查看站点')+'</div>':
-        '<div class="brs-hint">'+(updated?'新版本已通过启动检查。':web?'网站已启动，强制 HTTPS 已开启。':'内部服务已启动，无需域名。')+'</div>'+
-        '<div class="brs-facts">'+fact('应用版本',esc(site.version))+fact(web?'网站首页':'本机服务',web?'https://'+domain+'/':address)+
-        (web&&admin?fact('运营后台','https://'+domain+esc(admin)):'')+'</div>'+
-        '<div class="brs-actions brs-end">'+(web?'<a href="https://'+domain+esc(admin||'/')+'" target="_blank" rel="noopener noreferrer">'+(admin?'打开运营后台':'打开网站')+'</a>':'')+
+        '<div class="brs-hint">'+(updated?'新版本已通过启动检查。':web?(site.httpsOnly?'网站已启动，强制 HTTPS 已开启。':'网站已通过 HTTP 启动。连接未加密，登录前建议先配置 SSL 证书。'):'内部服务已启动，无需域名。')+'</div>'+
+        '<div class="brs-facts">'+fact('应用版本',esc(site.version))+fact(web?'网站首页':'本机服务',web?base+'/':address)+
+        (web&&admin?fact('运营后台',base+esc(admin)):'')+'</div>'+
+        '<div class="brs-actions brs-end">'+(web?'<a href="'+base+esc(admin||'/')+'" target="_blank" rel="noopener noreferrer">'+(admin?'打开运营后台':'打开网站')+'</a>':'')+
         (packages.length?btn('quick','返回安装包队列','brs-soft'):'')+btn('home','完成','brs-primary')+'</div>')+'</section>');
   }
   async function finishApp(site){
@@ -2015,7 +2019,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       work(()=>enqueue(files));
       return;
     }
-    if(e.target.matches('[data-app-form] select')){syncAppForm();return;}
+    if(e.target.matches('[data-app-form] select, [name=enableHttps]')){syncAppForm();return;}
     if(e.target.matches('[data-file-target]')){
       const file=e.target.files?.[0];
       if(!file)return;

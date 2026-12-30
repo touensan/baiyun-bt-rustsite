@@ -2,7 +2,7 @@
 import json
 import re
 
-MANAGER = "3.1.0"
+MANAGER = "3.1.1"
 SCHEMA = 1
 VERSION = r"(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}"
 APP_ID = r"[a-z][a-z0-9_-]{0,47}"
