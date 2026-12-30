@@ -1,5 +1,7 @@
 # 白云宝塔 Rust 站点管理插件
 
+**[夸克网盘离线下载](https://pan.quark.cn/s/d9a378e2fe28)**　将 `rustsite.zip` 下载到电脑，无需解压。在宝塔「软件商店 → 第三方应用 → 导入插件」手动上传。 文件夹内附版本和 SHA-256 校验值。
+
 简体中文 · [English](README.en.md) · [下载管理器](https://github.com/touensan/baiyun-bt-rustsite/releases/latest/download/rustsite.zip) · [应用市场](APPS.md) · [开发者适配指南](QUICKSTART.md) · [API](API.md)
 
 在宝塔里管理 Rust 网站、接口和后台进程。可以直接添加自己的程序，或接管正在运行的服务。**管理器只装一次**，3.1.0 的插件包约 339 KB，不含任何市场应用。想装现成项目时，再下载那个项目的应用包。
