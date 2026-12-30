@@ -4,7 +4,7 @@
 
 Use an isolated Linux x86_64 build environment with Python 3, Pillow, librsvg, Cairo, Rust and the musl target. From the repository root, render the icon and build the sample. Verify the sample before using it as the packaging reference.
 
-3.0.0 使用 Rust 1.98.1、Python 3.10.12 和 Pillow 12.2.0。`tools/package.py` 只打入插件清单和通用示例，禁止附带应用 ZIP。应用开发者请看[应用打包说明](QUICKSTART.md)。
+3.0.1 用 Python 3.10.12 打包，沿用 3.0.0 中用 Rust 1.98.1 和 Pillow 12.2.0 构建的示例程序和图标。`tools/package.py` 只打入插件清单和通用示例，禁止附带应用 ZIP。应用开发者请看[应用打包说明](QUICKSTART.md)。
 
 ```sh
 python3 tools/render_icon.py

@@ -2,7 +2,17 @@
 
 简体中文 · [English](README.en.md) · [下载管理器](https://github.com/touensan/baiyun-bt-rustsite/releases/latest/download/rustsite.zip) · [应用市场](APPS.md) · [开发者适配指南](QUICKSTART.md) · [API](API.md)
 
-在宝塔里管理 Rust 网站、接口和后台进程。可以直接添加自己的程序，或接管正在运行的服务。**管理器只装一次**，3.0.0 的插件包约 334 KB，不含任何市场应用。想装现成项目时，再下载那个项目的应用包。
+在宝塔里管理 Rust 网站、接口和后台进程。可以直接添加自己的程序，或接管正在运行的服务。**管理器只装一次**，3.0.1 的插件包约 334 KB，不含任何市场应用。想装现成项目时，再下载那个项目的应用包。
+
+## 准备一台服务器
+
+已经在宝塔里管理 WordPress 的站长，可以直接[核对运行环境](#先看需要装什么)。
+
+**还没有服务器？我们首推[雨云](https://www.rainyun.com/awa_?s=rustbt)。** 购买云服务器（RCS）时选 Linux x86_64，预装软件选宝塔面板。等服务器运行后，从控制台点「管理面板」就能进入宝塔。[雨云开机与面板图解](https://www.rainyun.com/docs/products/rcs/buy/start)
+
+[![雨云新人优惠，邀请码 awa](docs/images/rainyun-offer.png)](https://www.rainyun.com/awa_?s=rustbt)
+
+[前往雨云注册](https://www.rainyun.com/awa_?s=rustbt)（推广链接），邀请码 **`awa`**。新用户绑定微信后可按[活动规则](https://www.rainyun.com/docs/platform/reward/agent)领取首月五折券，适用产品和实际折扣以结算页为准。
 
 ## 先看需要装什么
 
@@ -40,9 +50,15 @@
 
 ### 1. 从开源项目下载
 
-点 **应用市场**，可以先看「开源项目」，再点「下载应用包」。第一次建议用 **Linux 成品 ZIP**。例如 [Pulse](examples/pulse/README.md) 是一个本机服务，[RustIDC](https://github.com/touensan/RustIDC) 是一个网站。每个项目都自行发版。
+打开 **应用市场**，找到要装的项目，点「下载应用包」。各项目单独发版，第一次建议选 **Linux 成品 ZIP**。
 
-![应用市场可打开开源项目和下载页](docs/images/app-market.png)
+- **[RustPan](https://github.com/touensan/RustPan)**　搭建自己的外链网盘，支持付费下载、会员空间和 AI 审核。下载 `rustpan-linux-x86_64.zip`。[网盘安装图解](https://github.com/touensan/RustPan/blob/main/docs/baota.md)
+- **[RustIDC](https://github.com/touensan/RustIDC)**　搭建云服务官网、用户控制台和运营后台。下载名称中带 `rustsite` 的应用包。
+- **[Pulse](examples/pulse/README.md)**　在本机试运行一个服务，不用准备域名或数据库。
+
+3.0.1 的市场新增了 RustPan。已装 3.0.0 的站长也可以[直接下载网盘 ZIP](https://github.com/touensan/RustPan/releases/latest/download/rustpan-linux-x86_64.zip)，在项目列表点「快捷安装」。
+
+![管理器应用市场中的 RustIDC、RustPan 和 Pulse](docs/images/app-market.png)
 
 ### 2. 回来导入
 
@@ -105,7 +121,7 @@ Claude Code 用 python3 install.py claude
 
 ### 第三步　替换示例后发送安装指令
 
-只装管理器就发这一段。请将面板地址和端口换成自己的。
+只装管理器就发这一段。请将面板地址和端口换成自己的。宝塔 API Skill 2.0.0 的安装脚本固定使用管理器 3.0.0。要在应用市场直接看到 RustPan，请用上面的[手动安装](#手动安装)导入 3.0.1。
 
 ```text
 我授权在 https://panel.example.com:8888 通过宝塔 API
@@ -136,15 +152,9 @@ deploy.py manager，先检查面板，再加 --apply 安装。
 
 </details>
 
-宝塔导航图是操作示意。快捷安装图取自 3.0.0，通用管理界面部分沿用 2.6，均使用示例数据。已验证面板 13.0.0 只读签名接口、隔离装卸、实际程序与 Nginx。隔离安装使用模拟的宝塔写入接口和临时证书，未在公网执行真实签发。
+宝塔导航图是操作示意。市场截图取自 3.0.1，其他快捷安装图取自 3.0.0，通用管理界面部分沿用 2.6，均使用示例数据。已验证面板 13.0.0 只读签名接口、隔离装卸、实际程序与 Nginx。隔离安装使用模拟的宝塔写入接口和临时证书，未在公网执行真实签发。
 
 修改共享服务会影响关联域名。操作前请备份业务数据、证书与站点配置。只运行可信程序，勿将面板密钥、私钥或未脱敏日志提交到 Issue。
-
-## 服务器推荐 · 推广
-
-[![雨云新人优惠，邀请码 awa](docs/images/rainyun-offer.png)](https://www.rainyun.com/awa_?s=rustbt)
-
-[前往雨云注册](https://www.rainyun.com/awa_?s=rustbt)，邀请码 **`awa`**。折扣和适用产品以活动及结算页面为准。
 
 ## 许可
 

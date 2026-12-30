@@ -105,6 +105,10 @@ class Applications(unittest.TestCase):
         self.assertEqual(len(set(x["id"] for x in catalog)), len(catalog))
         self.assertTrue(all(x["project"].startswith("https://github.com/")
                             and "version" not in x for x in catalog))
+        apps = {item["id"]: item for item in catalog}
+        self.assertTrue({"rustidc", "rustpan", "pulse"}.issubset(apps))
+        self.assertEqual(apps["rustpan"]["project"], "https://github.com/touensan/RustPan")
+        self.assertEqual(apps["rustpan"]["packages"], "https://github.com/touensan/RustPan/releases/latest")
         with tempfile.TemporaryDirectory(dir=self.base) as tmp:
             work = Path(tmp)
             out = work / "output"

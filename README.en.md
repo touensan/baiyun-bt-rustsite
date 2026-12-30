@@ -6,7 +6,7 @@ Deploy Rust websites, APIs and background workers from BT Panel on Linux. Each s
 
 ## Requirements and automatic installation
 
-Use BT Linux Panel 13.x as the primary administrator, Linux x86_64 and systemd. Sites need Nginx (tested with 1.24.0). The manager needs no database. Prebuilt apps require no Rust installation. The optional sample uses Rust 1.98.1. Internal services work without a domain or Nginx. Version 3.0.0 is a standalone 334 KB plugin. Applications are distributed separately.
+Use BT Linux Panel 13.x as the primary administrator, Linux x86_64 and systemd. Sites need Nginx (tested with 1.24.0). The manager needs no database. Prebuilt apps require no Rust installation. The optional sample uses Rust 1.98.1. Internal services work without a domain or Nginx. Version 3.0.1 is a standalone plugin of about 334 KB. Applications are distributed separately.
 
 Applications that request MySQL use local InnoDB on port 3306. Use MySQL 8.4 for new sites. The wizard also accepts 8.0 and 5.7 from 5.7.43. Empty database startup and restart of the [RustIDC application](https://github.com/touensan/RustIDC) passed on 8.4.13, 8.0.46 and 5.7.43. MariaDB, remote databases and other engines are outside the wizard’s supported range.
 
@@ -27,7 +27,9 @@ Tested on BT Linux Panel 13.0.0 with x86_64 Linux, systemd and Nginx. Prebuilt e
 
 Open **应用市场** (App catalog), follow the open source project link, download its application ZIP and return to **导入安装** (Import). Alternatively, choose **快捷安装** (Quick install) for any compatible package. Choose the [Pulse binary](examples/pulse/README.md) to try a local service without a domain. Websites need DNS, Nginx and ports 80 and 443. Only apps that request MySQL show database options.
 
-![Application catalog](docs/images/app-market.png)
+Version 3.0.1 adds [RustPan](https://github.com/touensan/RustPan), a self-hosted file sharing service with paid downloads, storage plans and AI moderation. Select **下载应用包**, download `rustpan-linux-x86_64.zip` and return to the RustPan card to choose **导入安装**. With automatic database creation, you only need your domain and an administrator password. Users on 3.0.0 can [download the ZIP](https://github.com/touensan/RustPan/releases/latest/download/rustpan-linux-x86_64.zip) and use **快捷安装** directly.
+
+![Catalog showing RustIDC, RustPan and Pulse](docs/images/app-market.png)
 
 To update an app, back up your data and select **运行概况 → 更新应用**. Updates require the same application ID and a higher application version. Downgrades require a separate rollback. Database migrations must be backed up independently. [Manifest format, Cargo source and binary packaging](QUICKSTART.md) · [Submit a project](APPS.md)
 

@@ -9,6 +9,15 @@
     "packages": "https://github.com/touensan/RustIDC/releases/latest"
   },
   {
+    "id": "rustpan",
+    "name": "RustPan",
+    "category": "外链网盘",
+    "description": "白云Rust外链网盘，支持付费下载、付费空间和 AI 文件审核，可接入 Cloudflare R2 和夸克网盘。",
+    "requirements": "域名 · Nginx · 本机 MySQL",
+    "project": "https://github.com/touensan/RustPan",
+    "packages": "https://github.com/touensan/RustPan/releases/latest"
+  },
+  {
     "id": "pulse",
     "name": "Pulse",
     "category": "内部服务示例",

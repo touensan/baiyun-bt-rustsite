@@ -15,7 +15,8 @@ meta = json.loads((package / "info.json").read_text())
 assert meta["name"] == "rustsite" and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", meta["versions"])
 assert (package / "icon.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
 assert (package / "welcome").read_bytes() == Path("sample-verified/welcome").read_bytes()
-assert meta["versions"] == "3.0.0" and not any(name.endswith(".zip") for name in files)
+assert f'MANAGER = "{meta["versions"]}"' in (package / "quick.py").read_text().splitlines()
+assert not any(name.endswith(".zip") for name in files)
 path = out / "rustsite.zip"
 with zipfile.ZipFile(path, "w") as archive:
     for name in sorted(files):
