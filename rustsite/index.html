@@ -791,7 +791,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
           '<td data-label="运行目录" class="brs-path-cell">'+link(ready?dir:'info',programDir(s),'brs-cut')+'</td>'+
           '<td data-label="到期">'+(w&&ready&&w.siteId?link('meta',w.edate&&w.edate!=='0000-00-00'?w.edate:'永久'):'—')+'</td>'+
           '<td data-label="备注">'+(w?.siteId&&ready?link('meta',noteText,'brs-cut brs-comment'):'<span class="brs-cut" title="'+esc(noteText)+'">'+esc(noteText)+'</span>')+'</td>'+
-          '<td data-label="SSL">'+(w&&ready?link('ssl',certText(w),sslOk?'':'brs-orange'):'—')+'</td>'+
+          '<td data-label="SSL">'+(w&&ready?(s.rustidc&&s.kind==='website'&&s.mode==='running'&&!w.unavailable&&(!w.enabled||!w.forced)?link('idc-pending','继续 HTTPS','brs-orange'):link('ssl',certText(w),sslOk?'':'brs-orange')):'—')+'</td>'+
           '<td class="brs-opts">'+(ready?(w?link('domains','域名'):link('info','状态'))+link('logs','日志')+
           link(live?'restart':'start',live?'重启':'启动'):link(s.pending?'recover':'restore','恢复管理'))+
           btn(ready&&w?'domains':'info','设置','brs-config')+'</td></tr>';
@@ -824,6 +824,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     const job=dashboard.build;
     const tools='<div class="brs-tools"><div class="brs-line">'+
       iconBtn('add','添加站点','plus','brs-primary')+
+      btn('idc','安装 RustIDC','brs-soft')+
       iconBtn('discover','扫描接管','radar','brs-soft','title="自动扫描本机正在运行的 Rust 服务并无损接管"')+
       (job?btn('build',job.done?'编译任务':'正在编译 · 查看进度',job.done?'':'brs-link'):'')+helpButton()+'</div>'+
       '<div class="brs-line"><select data-category aria-label="分类">'+[['all','全部分类'],['website','已绑域名'],['project','独立服务']].map(([key,title])=>option(key,title,list.kind)).join('')+'</select>'+
@@ -1412,7 +1413,64 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     if(result.build)return watchBuild(result.build,qs('form[data-op]'));
     await home();show(result.message);
   }
+  async function idcForm(){
+    show('正在检查 Nginx、MySQL 和内置网站包…','busy');
+    let env;
+    try{env=await send({op:'rustidcCheck'});}
+    catch(e){
+      show();
+      paint(bar('安装 RustIDC')+'<div class="brs-hint brs-bad">'+esc(e.message)+'</div>'+
+        '<p>需要宝塔 Linux 13.x、x86_64、systemd、Nginx 与本机 MySQL 8.4、8.0 或 5.7.43 以上的 5.7 版本。</p>'+
+        '<div class="brs-actions">'+btn('idc','重新检查','brs-primary')+btn('home','返回列表')+'</div>');
+      return;
+    }
+    show();
+    paint(bar('安装 RustIDC','<span class="brs-pill">v'+esc(env.version)+'</span>')+
+      '<div class="brs-two"><form class="brs-form" data-idc>'+
+      '<div class="brs-hint">环境检查通过　·　宝塔 '+esc(env.panel)+'　·　Nginx　·　MySQL '+esc(env.mysql)+'</div>'+
+      caption('网站地址')+
+      field('网站域名','<input required name="domain" aria-label="网站域名" autocapitalize="off" spellcheck="false" maxlength="180" placeholder="idc.example.com">',
+        '填已解析到本机的空闲域名，不含 https://。已有博客请用新子域名。')+
+      caption('管理员账号')+
+      field('邮箱','<input required type="email" name="email" aria-label="管理员邮箱" maxlength="190" autocomplete="username" placeholder="you@example.com">','以后用这个邮箱登录运营后台。')+
+      field('登录密码','<input required type="password" name="adminPassword" aria-label="登录密码" minlength="12" maxlength="128" autocomplete="new-password" placeholder="至少 12 个字符">','设置独立密码并保存到密码管理器。')+
+      field('','<label class="brs-check"><input required type="checkbox" name="consent">我有权使用该域名，同意新建网站、独立数据库并申请 Let’s Encrypt 免费证书。</label>')+
+      '<div class="brs-actions brs-end">'+submitBtn('安装并开启 HTTPS')+btn('home','取消')+'</div></form>'+
+      '<aside class="brs-aside"><h3>安装前请确认</h3><ol><li>域名已指向这台服务器。</li><li>网站的 80 和 443 端口已放行。</li><li>宝塔中没有同名网站。</li></ol>'+
+      '<hr class="brs-rule"><h3>插件会替你完成</h3><p>创建数据库和专用账号，安装官网和后台，设置开机启动，再申请 HTTPS。</p>'+
+      '<p>无需另装 Rust、上传网站包或填写运行参数。</p></aside></div>');
+  }
+  async function installIdc(f){
+    const inputs=f.elements;
+    const params={op:'rustidcInstall',domain:inputs.domain.value.trim(),email:inputs.email.value.trim(),
+      adminPassword:inputs.adminPassword.value,consent:inputs.consent.checked};
+    show('正在创建数据库、初始化管理员并检查网站，请勿重复提交…','busy');
+    const site=await send(params);
+    inputs.adminPassword.value='';
+    await finishIdc(site);
+  }
+  function idcResult(site,error){
+    const domain=esc(site.domain);
+    paint(bar(error?'网站已创建，等待 HTTPS':'RustIDC 安装完成')+
+      '<section class="brs-form">'+(error?
+        '<div class="brs-hint brs-bad">'+esc(error)+'</div><p>网站和数据库都已保留。请检查 '+domain+' 的解析、80 和 443 端口。确认后只重试 HTTPS，无需重新安装。证书生效前请勿登录。</p>'+
+        '<div class="brs-actions brs-end">'+btn('idc-retry','重试 HTTPS','brs-primary','data-site="'+domain+'" data-revision="'+esc(site.revision)+'"')+btn('home','查看站点')+'</div>':
+        '<div class="brs-hint">网站已启动，证书已部署，强制 HTTPS 已开启。</div>'+
+        '<div class="brs-facts">'+fact('网站首页','https://'+domain+'/')+fact('运营后台','https://'+domain+'/console/#/admin')+'</div>'+
+        '<p>用刚设置的邮箱和密码登录。打开「系统 → 站点设置」换上自己的名称和图标。</p>'+
+        '<div class="brs-actions brs-end"><a href="https://'+domain+'/console/#/admin" target="_blank" rel="noopener noreferrer">打开运营后台</a>'+btn('home','完成')+'</div>')+'</section>');
+  }
+  async function finishIdc(site){
+    show('网站已启动，正在验证域名并申请 HTTPS 证书…','busy');
+    try{
+      const data=await send({op:'rustidcHttps',domain:site.domain,revision:site.revision,confirm:site.domain,consent:true});
+      if(!data.https)throw Error('暂时无法确认 HTTPS 状态。');
+      idcResult(site);
+    }catch(error){idcResult(site,error.message);}
+    show();
+  }
   async function submit(f){
+    if(f.hasAttribute('data-idc'))return installIdc(f);
     if(f.dataset.web)return submitWeb(f);
     const op=f.dataset.op,fields=f.elements;
     const params=op==='create'?{op,domain:fields.domain.value.trim(),kind:f.dataset.kind}:ref(op);
@@ -1488,6 +1546,9 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       current={...s,selectedSite:s.websites?.[0]};
       sslSubTab='current';sslCertCache=null;
     }
+    if(action==='idc')return idcForm();
+    if(action==='idc-retry')return finishIdc({domain:el.dataset.site,revision:el.dataset.revision});
+    if(action==='idc-pending')return idcResult(current,'请检查域名解析和证书状态后再重试。');
     if(action==='discover')return discoverPage();
     if(action==='takeover'){
       const idx=Number(el.dataset.discIdx),item=discoverData.items[idx];

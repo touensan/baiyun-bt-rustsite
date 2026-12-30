@@ -1,6 +1,15 @@
-# Rust 站点管理 2.6 · 宝塔原生 API
+# Rust 站点管理 2.7 · 宝塔原生 API
 
-同一个 POST 入口覆盖插件的 40 个业务操作。在宝塔「设置」启用 API，限制来源 IP。获准使用面板密钥的调用方可以发布并运行程序、扫描接管运行中服务、查看日志和更改网站/SSL，因此应只在受信任的服务端保存密钥。
+同一个 POST 入口处理插件操作。启用 API 时仅授权实际执行机的公网 IP，密钥仅放在受信任的设备上。可直接使用[宝塔 API Skill](https://github.com/touensan/baota-api-skill) 自动导入管理器和部署 RustIDC。[配图和提示词](README.md#全自动安装)
+
+### 2.7 内置 RustIDC 0.1.0
+
+- `rustidcCheck` 核对架构、服务、磁盘、内置 ZIP 摘要及本机数据库。返回 `panel`、`mysql` 和 `version`，不创建网站或数据库。
+- `rustidcInstall` 仅创建新站。传 `domain`、`email`、`adminPassword`、`consent=true`。必须使用 multipart 的 `options` 文件。域名无需协议，密码至少 12 个字符且不超过 128 字节。不接受外部程序、额外变量或已有项目。成功时返回域名、版本及 `revision`，供下一步使用。
+- `rustidcHttps` 传 `domain`、最新 `revision`、等于域名的 `confirm` 和 `consent=true`。只处理本安装流程创建的单域名网站。已部署有效证书时复用，不替换证书。失败后先查站点、DNS 和端口，只重试这一项。
+- `overview` 顶层新增 `rustidcVersion`，对应托管站点有 `rustidc=true`。管理器不在站点列表返回变量值，也不把初始管理员密码保存到站点或回滚记录。建库后失败会保留数据库供核查。
+
+安装接口使用管理器内置的 [RustIDC 0.1.0 ZIP](https://github.com/touensan/RustIDC/releases/tag/v0.1.0)。仅有管理器时不会运行网站或访问数据库，环境检查在进入安装向导或调用上述检查和安装操作时进行。
 
 ### 2.6 更新要点（通用应用商店标准与全域名可删）
 

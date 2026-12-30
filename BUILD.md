@@ -4,7 +4,13 @@
 
 Use an isolated Linux x86_64 build environment with Python 3, Pillow, librsvg, Cairo, Rust and the musl target. From the repository root, render the icon and build the sample. Verify the sample before using it as the packaging reference.
 
+2.7.0 用 Rust 1.98.1、Python 3.10.12 和 Pillow 12.2.0 打包。先下载锁定的 RustIDC v0.1.0 发布包，核对 SHA-256。不要改名后替换为其他版本。网站 ZIP 内保留原作者的 LICENSE 与 NOTICE.md。
+
+The bundle includes the pinned RustIDC release, with its own license and notices. Only use the matching archive.
+
 ```sh
+curl -fL https://github.com/touensan/RustIDC/releases/download/v0.1.0/rustidc-linux-x86_64.zip -o rustsite/rustidc.zip
+echo "febcc6e54090901f89fc5032bc7bc65546a8ab95718c688a3bc9bb3a0e2ea91f  rustsite/rustidc.zip" | sha256sum -c - || exit 1
 python3 tools/render_icon.py
 rustc --edition 2021 --target x86_64-unknown-linux-musl -O -C strip=symbols tools/welcome.rs -o rustsite/welcome
 file rustsite/welcome

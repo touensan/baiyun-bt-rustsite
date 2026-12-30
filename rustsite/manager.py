@@ -25,6 +25,9 @@ UNITS = Path("/etc/systemd/system")
 UNIT_DIRS = (UNITS, Path("/usr/lib/systemd/system"), Path("/lib/systemd/system"))
 RESERVED_SITE_PORTS = {21, 25, 443, 888, 8888, 8443}
 SAMPLE = Path(__file__).with_name("welcome")
+IDC_PACKAGE = Path(__file__).with_name("rustidc.zip")
+IDC_VERSION = "0.1.0"
+IDC_SHA256 = "febcc6e54090901f89fc5032bc7bc65546a8ab95718c688a3bc9bb3a0e2ea91f"
 MIB = 1024 * 1024
 MAX_UPLOAD = 256 * MIB
 CHUNK = 2 * MIB
@@ -990,7 +993,11 @@ def public_path(directory, release):
 
 def route_config(directory, release, port):
     if not port or not release.get("frontend"):
-        return proxy(directory.name, port)
+        config = proxy(directory.name, port)
+        if port and release.get("https_only"):
+            # Never serve a login form over HTTP, including while ACME is pending.
+            config = config.replace("    proxy_pass ", "    if ($scheme = http) { return 403; }\n    proxy_pass ")
+        return config
     root = public_path(directory, release)
     require((root / "index.html").is_file() and re.fullmatch(r"[/A-Za-z0-9._-]+", str(root)),
             "没有找到前端发布目录，请检查发布内容。")
@@ -1019,6 +1026,71 @@ class Baota:
                 "nginx": self.public.GetWebServer() == "nginx" and NGINX.is_file(),
                 "systemd": Path("/run/systemd/system").is_dir() and bool(shutil.which("systemctl")),
                 "sample": SAMPLE.is_file() and platform.machine() == "x86_64"}
+
+    def rustidc_info(self):
+        machine = self.platform()
+        require(machine["arch"] == "x86_64" and machine["systemd"] and machine["nginx"],
+                "请使用 x86_64 Linux、systemd，并在宝塔软件商店启动 Nginx。")
+        require(str(machine["panel"]).split(".")[0] == "13", "一键安装需要宝塔 Linux 面板 13.x。")
+        require(IDC_PACKAGE.is_file() and not IDC_PACKAGE.is_symlink() and sha_file(IDC_PACKAGE) == IDC_SHA256,
+                "内置 RustIDC 安装包缺失或校验失败，请重新导入官方发布的 rustsite.zip。")
+        available(self.store, 64 * MIB)
+        try:
+            rows = self.public.get_mysql_obj_by_sid(0).query(
+                "SELECT VERSION(), @@port, @@default_storage_engine, @@datadir")
+            version, port, engine, datadir = rows[0]
+            match = re.match(r"^(\d+)\.(\d+)\.(\d+)", str(version))
+            require(match and "mariadb" not in str(version).lower(), "请安装 MySQL 8.4，暂不支持 MariaDB。")
+            parts = tuple(map(int, match.groups()))
+            require(parts[:2] in ((8, 0), (8, 4)) or (parts[:2] == (5, 7) and parts[2] >= 43),
+                    "一键安装支持 MySQL 8.4、8.0 或 5.7.43 以上的 5.7 版本。新站建议 8.4。")
+            require(int(port) == 3306 and str(engine).lower() == "innodb",
+                    "请使用本机 3306 端口的 MySQL 和 InnoDB 引擎。")
+            available(Path(datadir), 64 * MIB)
+        except Problem:
+            raise
+        except Exception:
+            raise Problem("连不上本机 MySQL。请到宝塔「数据库」检查服务与管理权限。")
+        return {"mysql": match.group(), "version": IDC_VERSION, "panel": machine["panel"]}
+
+    def rustidc_database(self, domain):
+        # BT's creator recreates a local account. Exclude even users unknown to the panel.
+        import database
+        name = "ri" + secrets.token_hex(7)
+        password = secrets.token_hex(20) + "Ax7!"
+        try:
+            mysql = self.public.get_mysql_obj_by_sid(0)
+            rows = mysql.query("SELECT COUNT(*) FROM mysql.user WHERE User='%s'" % name)
+            require(isinstance(rows, list) and rows and rows[0][0] == 0,
+                    "未能确认新数据库账号可用，已停止创建。请检查 MySQL 权限。")
+            args = self.public.to_dict_obj(dict(sid=0, name=name, db_user=name, password=password,
+                                                codeing="utf8mb4", address="127.0.0.1", ps="RustIDC " + domain))
+            result = database.database().AddDatabase(args)
+            require(isinstance(result, dict) and result.get("status") is True,
+                    "未确认创建成功。请在宝塔「数据库」核查 %s 并检查 MySQL 权限。" % name)
+        except Problem:
+            raise
+        except Exception:
+            raise Problem("创建数据库未完成，请在宝塔「数据库」核查 %s。不要删除已有数据。" % name)
+        return {"RUSTIDC_DB_NAME": name, "RUSTIDC_DB_USER": name, "RUSTIDC_DB_PASSWORD": password,
+                "RUSTIDC_ORIGIN": "https://" + domain}
+
+    def rustidc_https(self, record, options):
+        domain = record["domain"]
+        require(record.get("rustidc") and record["mode"] == "running" and options.get("consent") is True
+                and options.get("confirm") == domain and record["current"]["env"].get("RUSTIDC_ORIGIN") == "https://" + domain,
+                "请核对安装的网站和域名，再同意申请免费证书。")
+        info = self.web_info(record)
+        require({d["name"] for d in info["domains"]} == {domain}, "多域名网站请改用「SSL 证书」管理。")
+        if not info["enabled"]:
+            self.website_action(record, "issue", dict(confirm=domain, consent=True, domains=[domain]))
+            info = self.web_info(record)
+        require(info["enabled"] and info["valid"] and domain in info["covered"],
+                "证书尚未生效或不覆盖此域名，请检查「SSL 证书」。")
+        if not info["forced"]:
+            self.website_action(record, "https", dict(confirm=domain, enable=True))
+        require(self.web_info(record)["forced"], "站点已保留，请在「SSL 证书」中检查强制 HTTPS。")
+        return {"domain": domain, "https": True}
 
     def preflight(self, domain):
         require(not self.public.M("sites").where("name=?", (domain,)).count()
@@ -1480,6 +1552,7 @@ def summarize(record, system):
         return int(value) if value.isdigit() and int(value) < (1 << 60) else 0
     return {"domain": record["domain"], "kind": record.get("kind", "website"), "mode": record["mode"],
             "state": info.get("ActiveState", "inactive"), "pid": number("MainPID"),
+            "rustidc": record.get("rustidc", False),
             "rss": number("MemoryCurrent"), "restarts": number("NRestarts"),
             "enabled": info.get("UnitFileState") == "enabled", "revision": record["revision"],
             "port": current["port"], "health": current["health"], "env": sorted(current["env"]),
@@ -2542,12 +2615,24 @@ class Manager:
                 item["route"] = False
             sites.append(item)
         return {"platform": self.panel.platform(), "sites": sorted(sites, key=lambda x: x["domain"]),
+                "rustidcVersion": IDC_VERSION,
                 "build": build_status(self.root)}
 
     def dispatch(self, options, stream=None):
         op = options.get("op")
-        web_ops = WEB_ACTIONS + ("serviceSettings", "serviceBoot", "switchRelease", "expose")
-        require(op in ("overview", "buildStatus", "browse", "inspect", "discover", "takeover", "unlink",
+        if op == "rustidcInstall":
+            # Never accept user-supplied launch parameters or an alternative executable here.
+            require(set(options) == {"op", "domain", "email", "adminPassword", "consent"}
+                    and options["consent"] is True, "请确认使用这个域名安装 RustIDC 并申请 HTTPS。")
+            email, password = options["email"], options["adminPassword"]
+            require(isinstance(email, str) and len(email) <= 190
+                    and re.fullmatch(r"[a-zA-Z0-9._+-]+@[a-zA-Z0-9-]+(?:[.][a-zA-Z0-9-]+)+", email),
+                    "请填写可用的管理员邮箱。")
+            require(isinstance(password, str) and 12 <= len(password) and len(password.encode()) <= 128
+                    and password.strip() == password and password.isprintable(), "管理员密码至少 12 个字符，最多 128 字节，首尾不要留空格。")
+            op = "create"
+        web_ops = WEB_ACTIONS + ("rustidcHttps", "serviceSettings", "serviceBoot", "switchRelease", "expose")
+        require(op in ("overview", "rustidcCheck", "buildStatus", "browse", "inspect", "discover", "takeover", "unlink",
                        "web", "upload", "create", "publish", "settings", "rollback", "start", "restart",
                        "stop", "detach", "restore", "logs", "probe", "recover")
                 + web_ops, "不支持的操作。")
@@ -2556,6 +2641,8 @@ class Manager:
                 and self.root.stat().st_mode & 0o077 == 0, "私有数据目录的属主或权限异常，已暂停操作。")
         if op == "overview":
             return self.dashboard()
+        if op == "rustidcCheck":
+            return self.panel.rustidc_info()
         if op == "discover":
             return discover_services(self.panel, self.root)
         if op == "buildStatus":
@@ -2618,6 +2705,10 @@ class Manager:
             if record and (website or record.get("webDomain")) and op != "stop":
                 self.panel.check(web_record(record)["domain"], record["site_id"], directory.name)
             if op in web_ops:
+                if op == "rustidcHttps":
+                    result = self.panel.rustidc_https(record, options)
+                    self.panel.audit(op, domain)
+                    return result
                 if op == "expose":
                     require(platform_info["nginx"], "请先安装 Nginx。")
                     name = normalize(options.get("site"))
@@ -2735,7 +2826,13 @@ class Manager:
         folder = directory / "releases" / version_id
         folder.mkdir(mode=0o700)
         web = folder / "web"
-        release = self.materialize(web, options)
+        if options.get("op") == "rustidcInstall":
+            self.panel.rustidc_info()
+            release = unpack(IDC_PACKAGE, web)
+            require(release["entry"] == "rustidc" and release["version"] == IDC_VERSION
+                    and release["health"] == "/health/ready", "RustIDC 版本不匹配。")
+        else:
+            release = self.materialize(web, options)
         sample = options.get("sample") is True
         label = options.get("version") or release["version"] or ("内置欢迎站" if sample else "发布于 " + time.strftime("%m-%d %H:%M:%S"))
         require(isinstance(label, str) and len(label) <= 48 and label.isprintable(), "版本名称最长 48 字。")
@@ -2805,6 +2902,8 @@ class Manager:
                 used = {item["current"]["port"] for item in self.records() if item["domain"] != domain}
                 chosen = choose_port(chosen, used)
             active["port"] = chosen
+            if old.get("https_only"):
+                active["https_only"] = True
             new["current"] = active
             if op == "settings":
                 require(active != old, "配置没有变化。")
@@ -2819,10 +2918,24 @@ class Manager:
             require(options.get("confirm") == domain, "请准确输入项目名或域名后再解除托管。")
             new["mode"] = "detached"
 
+        quick = options.get("op") == "rustidcInstall"
+        if quick:
+            active["env"] = self.panel.rustidc_database(domain)
+            active["https_only"] = new["rustidc"] = True
         pending = directory / "pending.json"
         write(pending, json.dumps({"op": op, "revision": new["revision"]}))
         try:
             if not record and is_site(new):
+                if quick:
+                    # Use a private, first-boot-only environment. Never persist admin
+                    # credentials in records, rollbacks or the normal running process.
+                    initial = dict(active, env=dict(active["env"], RUSTIDC_ADMIN_EMAIL=options["email"],
+                                                    RUSTIDC_ADMIN_PASSWORD=options["adminPassword"]))
+                    try:
+                        system.start(initial)
+                        system.healthy(domain, initial)
+                    finally:
+                        write(directory / "environment", environment(directory.name, active))
                 system.start(new["current"])
                 system.healthy(domain, new["current"])
                 new["site_id"] = self.panel.create(domain)
@@ -2835,6 +2948,8 @@ class Manager:
             self.save(directory, new)
         except Exception as exc:
             reason = str(exc) if isinstance(exc, Problem) else "发布未完成，请检查面板服务和运行日志。"
+            if quick:
+                reason += " 已保留本次数据库 %s，请先检查站点列表和数据库，勿反复创建。" % active["env"]["RUSTIDC_DB_NAME"]
             try:
                 self.apply(system, record)
             except Exception:
@@ -2844,6 +2959,8 @@ class Manager:
                 raise Problem(reason + " 已保留新建的宝塔网站，修复后可点「恢复托管」。")
             raise Problem(reason + (" 已恢复原有配置。" if record else " 没有启用新程序。"))
         pending.unlink()
+        if quick:
+            return {"domain": domain, "revision": new["revision"], "version": IDC_VERSION}
         messages = {"create": "网站已启动。解析域名后，点「管理 → SSL」申请证书。" if is_site(new)
                     else "项目已启动，无需域名。可在「管理」检查进程和运行日志。",
                     "publish": "新版已通过检查，可在项目概况恢复上一版。", "rollback": "已恢复上一版程序及其配置。",

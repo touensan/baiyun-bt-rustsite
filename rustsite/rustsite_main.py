@@ -53,8 +53,8 @@ class rustsite_main:
             fields = json.loads(raw.decode("utf-8"))
             if not isinstance(fields, dict):
                 raise ValueError()
-            if texts and (fields.get("env") or fields.get("key")):
-                return {"status": False, "msg": "环境变量和证书私钥请通过 multipart 的 options 文件提交，避免表单日志记录。"}
+            if texts and (fields.get("env") or fields.get("key") or "adminPassword" in fields):
+                return {"status": False, "msg": "密码、环境变量和证书私钥请通过 multipart 的 options 文件提交，避免表单日志记录。"}
         except (ValueError, RecursionError):
             return {"status": False, "msg": "请提交唯一的 options JSON 对象，大小不超过 128 KiB。"}
 

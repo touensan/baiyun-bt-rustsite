@@ -4,6 +4,16 @@
 
 Deploy Rust websites, APIs and background workers from BT Panel on Linux. Each service appears once, whether it has several domains or none. The plugin interface is in Chinese.
 
+## Requirements and automatic installation
+
+Use BT Linux Panel 13.x as the primary administrator, Linux x86_64 and systemd. Sites need Nginx (tested with 1.24.0). The manager needs no database. Prebuilt apps require no Rust installation. The bundled RustIDC release was built with Rust 1.98.1 and Node 22.23.3.
+
+RustIDC also needs a new DNS name pointing to the server, ports 80 and 443, and local MySQL on port 3306 with InnoDB. Use MySQL 8.4 for new sites. The wizard also accepts 8.0 and 5.7 from 5.7.43. Empty database startup and restart passed on 8.4.13, 8.0.46 and 5.7.43. MariaDB, remote databases and other engines are outside the wizard’s supported range.
+
+Use [Baota API Skill](https://github.com/touensan/baota-api-skill) with Codex or Claude Code and Python 3.10+ for automatic installation. [Enable the API and allow only the caller’s egress IP](README.md#全自动安装). Keep the key out of chat. To install manually without API access, import **rustsite.zip** in the Software Store. Version 2.7.0 includes [RustIDC](https://github.com/touensan/RustIDC). Choose **安装 RustIDC**, enter your domain, email and a new password, authorize certificate issuance and click **安装并开启 HTTPS**.
+
+![Install RustIDC](docs/images/form-desktop.png)
+
 ![Websites, API servers and background workers in light mode](docs/images/rustsite-2.6-list-light.png)
 
 ## Install and try the sample
