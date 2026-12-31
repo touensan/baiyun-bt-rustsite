@@ -964,7 +964,7 @@ def cargo_info(tree, skipped, fingerprint):
             check_dependencies(doc)
             base = p.parent
             rel = base.relative_to(tree).as_posix()
-            matches = lambda patterns: any(fnmatch.fnmatchcase(rel, pat.removeprefix("./").rstrip("/")) for pat in patterns)
+            matches = lambda patterns: any(fnmatch.fnmatchcase(rel, (pat[2:] if pat.startswith("./") else pat).rstrip("/")) for pat in patterns)
             if "package" not in doc or (base != tree and (not matches(include) or matches(exclude))):
                 continue
             package = doc["package"]

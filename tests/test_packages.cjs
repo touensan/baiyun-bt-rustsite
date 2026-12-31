@@ -75,6 +75,20 @@ const path = require('node:path');
     await ready();await shot('updates');
     await action('market').click();await action('market-get').waitFor();
     await ready();await shot('market');
+    for(const width of [320,390,440,1366]){
+      await page.setViewportSize({width,height:800});
+      await page.evaluate(dark=>document.documentElement.classList.toggle('dark',dark),width<600);
+      for(const op of ['updates','market']){
+        await action(op).click();
+        await ready();
+        const header=page.locator('.brs-market-bar h2');
+        await header.filter({hasText:op==='market'?'白云 Rust 应用市场':'检查更新'}).waitFor();
+        assert(await header.evaluate(h=>h.offsetHeight<=Math.ceil(parseFloat(getComputedStyle(h).lineHeight))&&h.scrollWidth<=h.clientWidth));
+        if(op==='market')await page.locator('.brs-catalog img').first().evaluate(i=>i.decode());
+        if(width===390||width===1366)await shot(op+'-'+width);
+      }
+    }
+    await page.setViewportSize({width:1080,height:760});
     await action('market-get').click();await page.locator('[data-app-form]').waitFor();
     assert.equal((await ops('marketDownload')).length,1);
     assert.equal((await ops('appInstall')).length,0);

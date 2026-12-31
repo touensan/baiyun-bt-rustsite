@@ -4,7 +4,9 @@
 
 Deploy Rust websites, APIs and background workers from BT Panel on Linux. Each service appears once, whether it has several domains or none. The plugin interface is in Chinese.
 
-Quick Install in 3.1.1 starts websites over HTTP by default. Select the optional certificate and HTTPS redirect during setup or configure SSL later. Enable HTTPS before signing in.
+Version 3.2.1 improves the site list, marketplace and update screen on phones and narrow panels. In 3.2.0, open **检查更新** to review and confirm the upgrade.
+
+Quick Install since 3.1.1 starts websites over HTTP by default. Select the optional certificate and HTTPS redirect during setup or configure SSL later. Enable HTTPS before signing in.
 
 ## Import packages in 3.1.0
 

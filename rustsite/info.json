@@ -2,7 +2,7 @@
   "title": "Rust 站点管理",
   "name": "rustsite",
   "ps": "管理 Rust 网站、内部服务和后台进程，支持独立应用快捷安装、应用市场、源码构建及版本回退。",
-  "versions": "3.2.0",
+  "versions": "3.2.1",
   "checks": "/www/server/panel/plugin/rustsite/rustsite_main.py",
   "author": "白云运维",
   "home": "https://btrust.whiteyun.com/"

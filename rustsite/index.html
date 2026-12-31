@@ -454,6 +454,8 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
 }
 @container brs-window (max-width:800px){
   #brs-app{font-size:14px}
+}
+@container brs-window (max-width:1121px){
   #brs-app .brs-list{padding:12px;gap:10px}
   #brs-app .brs-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:10px 12px}
   #brs-app .brs-tools .brs-line:first-child{gap:7px}
@@ -488,6 +490,8 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
   #brs-app .brs-pages{gap:5px}
   #brs-app .brs-pages button,#brs-app .brs-pages select{height:34px}
   #brs-app .brs-pages [data-do^="page-"]:not([aria-current]){display:none}
+}
+@container brs-window (max-width:800px){
   #brs-app .brs-layout{display:flex;flex-direction:column}
   #brs-app .brs-detail>.brs-bar{padding:10px 14px}
   #brs-app .brs-main{padding:14px;min-height:0;flex:1}
@@ -539,6 +543,82 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
 #brs-app [data-app-form] details{margin-bottom:14px;overflow-wrap:anywhere}
 #brs-app [data-app-form] summary,#brs-app .brs-aside summary{cursor:pointer;color:var(--brs-link)}
 @media(max-width:550px){#brs-app .brs-catalog article{padding:14px}#brs-app .brs-catalog .brs-actions{gap:10px}}
+/* Fit the panel window and the embedded preview independently of the outer viewport. */
+#brs-app .brs-market-bar>.brs-line{flex:1 0 max-content;flex-wrap:nowrap}
+#brs-app .brs-market-bar h2{flex:none;white-space:nowrap;font-size:16px;font-weight:600}
+#brs-app .brs-catalog .brs-actions>*{white-space:nowrap}
+#brs-app .brs-catalog .brs-actions{gap:8px 14px}
+#brs-app .brs-catalog .brs-line img{flex:none}
+#brs-app .brs-catalog summary{cursor:pointer}
+#brs-app .brs-catalog details[open] p{margin:8px 0}
+#brs-app .brs-catalog + p{line-height:2;color:var(--brs-muted)}
+#brs-app .brs-catalog + p a{display:inline;padding:0;border:none;color:var(--brs-link);background:none}
+#brs-app .brs-total{white-space:nowrap}
+@container brs-window (max-width:1121px){
+  /* Scroll tools, cards and pagination together even in landscape. */
+  #brs-app .brs-list{display:flex;overflow:auto}
+  #brs-app .brs-grid{flex:none;overflow:visible}
+  #brs-app .brs-grid tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:10px}
+  #brs-app .brs-grid tbody tr{margin:0}
+  #brs-app .brs-tools .brs-line:last-child{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 38px}
+  #brs-app .brs-opts button.brs-link,#brs-app .brs-opts button.brs-config{margin:0;min-height:34px}
+}
+@container brs-window (min-width:610px) and (max-width:1121px){
+  #brs-app .brs-tools .brs-line:last-child{grid-template-columns:auto auto minmax(0,1fr) 38px}
+  #brs-app .brs-search{grid-area:1/3}
+  #brs-app .brs-tools [data-do=home]{grid-column:4}
+}
+@container brs-window (max-width:640px){
+  #brs-app .brs-market-bar{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;margin-bottom:12px}
+  #brs-app .brs-market-bar>.brs-line{grid-column:1/-1}
+  #brs-app .brs-market-bar>button{padding-inline:4px;height:38px}
+  #brs-app .brs-market-bar .brs-back{padding-right:10px;margin:0}
+  #brs-app .brs-catalog{margin:14px 0;gap:12px}
+  #brs-app .brs-catalog article{padding:14px;gap:10px}
+  #brs-app .brs-catalog .brs-actions{padding-top:10px}
+  #brs-app .brs-catalog .brs-actions button{margin-left:0}
+  #brs-app .brs-catalog .brs-actions button:last-child{margin-left:auto}
+}
+@container brs-window (max-width:480px){
+  #brs-app .brs-tools .brs-line:first-child{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #brs-app .brs-tools .brs-line:first-child button{min-height:36px;height:auto;margin:0;padding:3px 2px;gap:3px;white-space:normal;overflow-wrap:anywhere}
+  #brs-app .brs-paging{justify-content:center;padding:8px}
+  #brs-app .brs-pages{flex-wrap:wrap;justify-content:center}
+}
+#brs-app .brs-catalog article{container:brs-card / inline-size}
+@container brs-card (max-width:380px){
+  #brs-app .brs-catalog .brs-actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  #brs-app .brs-catalog .brs-actions button:last-child{margin:0}
+  #brs-app .brs-catalog .brs-actions>span{grid-column:1/-1;text-align:center}
+  #brs-app .brs-catalog .brs-actions button{margin:0}
+  #brs-app .brs-catalog .brs-actions button:last-child:nth-child(odd){grid-column:1/-1}
+}
+@container brs-window (max-width:350px){
+  #brs-app .brs-view{padding:9px}
+  #brs-app .brs-tools{padding:8px}
+  #brs-app .brs-tools .brs-line:first-child{gap:5px}
+  #brs-app .brs-tools .brs-line:first-child button{font-size:12px}
+  #brs-app .brs-tools .brs-line:first-child svg{width:12px}
+  #brs-app .brs-tools select{padding-inline:4px}
+  #brs-app .brs-grid tbody tr{padding:10px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+  #brs-app .brs-grid td.brs-opts{justify-content:space-between;gap:4px}
+  #brs-app .brs-grid td.brs-opts button{padding-inline:7px}
+  #brs-app .brs-catalog article{padding:10px}
+  #brs-app .brs-catalog .brs-actions{font-size:12px}
+}
+/* Keep room for the directory column between the fixed-width table fields. */
+@container brs-window (min-width:1122px){
+  #brs-app .brs-tools .brs-search{width:clamp(170px,16cqw,236px)}
+  #brs-app .brs-grid :is(th,td){padding-inline:8px}
+  #brs-app .brs-grid th{white-space:nowrap}
+  #brs-app .brs-grid col:first-child{width:17%!important}
+  #brs-app .brs-grid col:nth-child(2){width:78px!important}
+  #brs-app .brs-grid col:nth-child(3){width:66px!important}
+  #brs-app .brs-grid col:nth-child(4){width:70px!important}
+  #brs-app .brs-grid col:nth-child(6){width:90px!important}
+  #brs-app .brs-grid col:nth-child(7){width:10%!important}
+  #brs-app .brs-grid col:nth-child(8){width:92px!important}
+}
 </style>
 <script type="text/javascript">
 (function(){
@@ -547,6 +627,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
   const view=root.querySelector('.brs-view'),note=root.querySelector('.brs-note');
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const paths={
+    external:'M5 19 19 5M6 5h13v13',
     archive:'M3 3h18v5H3zM5 8v13h14V8M10 12h4',
     folder:'M2 6a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v10H2zM2 10h20',
     full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
@@ -964,7 +1045,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       (job?btn('build',job.done?'编译任务':'正在编译 · 查看进度',job.done?'':'brs-link'):'')+helpButton()+'</div>'+
       '<div class="brs-line"><select data-category aria-label="分类">'+[['all','全部分类'],['website','已绑域名'],['project','独立服务']].map(([key,title])=>option(key,title,list.kind)).join('')+'</select>'+
       '<select aria-label="筛选运行状态" data-filter>'+filter+'</select>'+
-      '<div class="brs-search"><input type="search" aria-label="搜索名称或域名" placeholder="域名、服务名、备注或端口" autocomplete="off" value="'+esc(list.query)+'">'+
+      '<div class="brs-search"><input type="search" aria-label="搜索名称或域名" placeholder="搜索站点或服务" autocomplete="off" value="'+esc(list.query)+'">'+
       svgButton('search','搜索','search')+'</div>'+svgButton('home','刷新','refresh')+'</div></div>';
     const warning=!p.systemd?'<p class="brs-hint brs-bad">需要 systemd 才能托管程序。</p>':!p.nginx?'<p class="brs-hint">当前可运行内部服务。绑定网站域名还需要 Nginx。</p>':'';
     paint(tools+warning+'<div class="brs-grid"></div><div class="brs-paging"><div class="brs-system"><span>宝塔 '+esc(p.panel)+'</span><span>'+esc(p.arch)+'</span>'+envTags+'</div><div class="brs-pages"></div></div>','brs-list');
@@ -1059,7 +1140,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     else{
       if(web&&!s.route)html+='<p class="brs-hint brs-bad">宝塔网站或代理已变化，请先检查网站设置。</p>';
       html+='<div class="brs-actions">'+(s.mode==='stopped'||s.state!=='active'?btn('start','启动程序','brs-primary'):btn('restart','重启程序')+btn('stop','停止程序'))+
-        btn('probe','检查运行状态')+(web?'<a href="https://'+esc(primaryTitle(s))+'/" target="_blank" rel="noopener noreferrer">访问网站 ↗</a>':'')+'</div>';
+        btn('probe','检查运行状态')+(web?'<a href="https://'+esc(primaryTitle(s))+'/" target="_blank" rel="noopener noreferrer">访问网站 '+icon('external')+'</a>':'')+'</div>';
     }
     if(s.external){
       return detail('info',html+'</div><aside class="brs-aside"><h3>系统服务</h3><p>启停和重启作用于 '+esc(s.unit)+'，不改变开机启动设置。</p><p>可在「运行设置」查看发布目录和管理开机启动。</p>'+
@@ -1257,7 +1338,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       '<h3>SSL 证书</h3><p>支持直接编辑保存 KEY/PEM、强制 HTTPS 开关、ACME 续签、关闭 SSL、Let’s Encrypt 免费证书申请及从宝塔证书夹一键部署。</p>'+
       '<h3>版本与日志</h3><p>在「运行设置」调整参数和资源限制，发布失败自动回退，持久数据存放于 DATA_DIR。</p></div>');
   }
-  const native='<a href="/site/php" target="_blank" rel="noopener noreferrer" class="brs-link">宝塔网站列表 ↗</a>';
+  const native='<a href="/site/php" target="_blank" rel="noopener noreferrer" class="brs-link">宝塔网站列表 '+icon('external')+'</a>';
   const hints=items=>'<aside class="brs-aside"><h3>说明</h3>'+items.map(x=>'<p>'+x+'</p>').join('')+'</aside>';
   const submitBtn=text=>'<button type="submit" class="brs-primary">'+text+'</button>';
   async function serviceSettings(){
@@ -1405,7 +1486,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       html+=caption('请求转发')+'<table class="brs-records brs-wide"><thead><tr><th>匹配路径</th><th>转发目标</th><th>来源</th></tr></thead><tbody>'+
         data.routes.map(r=>'<tr><td>'+esc(r.path)+(data.complex?'<small class="brs-file">'+esc(r.host)+'</small>':'')+'</td><td>127.0.0.1:'+esc(r.port)+esc(r.uri)+'</td><td>'+(r.editable!=null?btn('editProxy','修改路径','brs-link','data-index="'+r.editable+'"'):r.port===current.port?'当前程序':'其他服务')+'</td></tr>').join('')+'</tbody></table>';
       html+='<div data-proxy-editor></div>';
-      if(edit)html+=caption('路径映射')+'<form class="brs-pickerline" data-web="routeEdit">'+input('source','访问路径','','placeholder="访问路径 /old" required')+' → '+input('target','目标路径','','placeholder="站内路径 /new" required')+submitBtn('保存路由')+'</form>'+
+      if(edit)html+=caption('路径映射')+'<form class="brs-pickerline" data-web="routeEdit">'+input('source','访问路径','','placeholder="访问路径 /old" required')+' 至 '+input('target','目标路径','','placeholder="站内路径 /new" required')+submitBtn('保存路由')+'</form>'+
         '<table class="brs-records brs-wide"><tbody>'+Object.entries(data.rules).map(([a,b])=>'<tr><td>'+esc(a)+'</td><td>'+esc(b)+'</td><td>'+btn('editMap','编辑','brs-link','data-path="'+esc(a)+'"')+'　'+btn('removeMap','删除','brs-link brs-danger','data-path="'+esc(a)+'"')+'</td></tr>').join('')+'</tbody></table>';
       else html+='<p class="brs-hint">多主机或独立配置请在原 Nginx 配置中修改，避免同时改写其他入口。</p>';
       tips=['路径映射精确匹配本站路径，保留查询参数。例如把 /old 转到 /new，浏览器地址不变。','保存前自动备份，检查失败时恢复。原生代理和鉴权规则保留，跨服务转发请在宝塔配置文件中管理。',btn('backups','查看配置备份','brs-link')];
@@ -1413,7 +1494,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       html+=caption('站点配置备份')+'<div class="brs-pickerline">'+btn('siteBackup','备份当前配置','brs-primary')+'<span>最近 '+data.history.length+' 份，最多保留 20 份</span></div>'+
         '<table class="brs-records brs-wide"><thead><tr><th>备份时间</th><th>操作</th></tr></thead><tbody>'+
         (data.history.map(id=>'<tr><td>'+esc(id.slice(0,15).replace(/(....)(..)(..)-(..)(..)(..)/,'$1-$2-$3 $4:$5:$6'))+'</td><td>'+btn('siteRestore','恢复路由','brs-link','data-backup="'+esc(id)+'"')+'</td></tr>').join('')||'<tr><td colspan="2">暂无配置备份</td></tr>')+'</tbody></table>';
-      if(data.siteId)html+=caption('宝塔网站文件备份')+'<p>已登记 '+esc(data.nativeCount)+' 份。打开「网站 → PHP 项目」，找到 '+esc(name)+' 的备份列管理。 '+native+'</p>';
+      if(data.siteId)html+=caption('宝塔网站文件备份')+'<p>已登记 '+esc(data.nativeCount)+' 份。打开「网站 至 PHP 项目」，找到 '+esc(name)+' 的备份列管理。 '+native+'</p>';
       tips=['本页备份当前入口的 Nginx 配置。恢复前会检查域名、证书等原生配置，防止覆盖后续变化。','网站文件、数据库、上传文件和证书私钥请另行备份。'];
     }else if(tab==='meta'){
       html+=caption('站点设置')+'<form class="brs-form" data-web="siteMeta">'+field('备注',input('remark','备注',data.note||'','maxlength="100"'))+
@@ -1514,7 +1595,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     if(!website(current)&&op==='restore')message='将按最后保存的配置启动程序。';
     if(op!=='unlink'&&current.websites?.length>1)message+=' 受影响的入口有 '+current.websites.map(w=>w.site).join('、')+'。';
     paint(bar(esc(q[0]))+'<div class="brs-confirm"><h3>'+esc(primaryTitle(current))+(current.domain!==primaryTitle(current)?' ('+esc(current.domain)+')':'')+'</h3><p class="brs-muted">'+esc(message)+'</p>'+
-      (op==='rollback'?'<p class="brs-hint">'+esc(current.version)+' → '+esc(current.previous)+'</p>':'')+
+      (op==='rollback'?'<p class="brs-hint">'+esc(current.version)+' 至 '+esc(current.previous)+'</p>':'')+
       (op==='detach'||op==='unlink'?'<label class="brs-field"><span>确认名称</span><div class="brs-flow"><input name="confirm" placeholder="输入 '+esc(current.domain)+'" autocomplete="off"></div></label>':'')+
       '<div class="brs-actions brs-end">'+btn('info','取消')+btn('yes-'+op,'确认'+q[0],'brs-primary')+'</div></div>');
   }
@@ -1569,9 +1650,20 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
   }
   let wizard=null;
   const repoURL='https://github.com/touensan/baiyun-bt-rustsite';
+  // The ZIP must stay self-contained, including on panels without Internet access.
+  const marketIcons=new Map([
+    ["rustpan", "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"1024\" height=\"1024\" viewBox=\"0 0 1254 1254\" role=\"img\" aria-labelledby=\"title desc\">\n<title id=\"title\">Whiteyun &#8212; Sun and Cloud</title>\n<desc id=\"desc\">Solid coral sun, warm-yellow halo and rays with thin ochre backing layers; opaque light-gray cloud with a pure-white rear layer. Transparent background and gaps.</desc>\n<defs>\n  <path id=\"cloud\" d=\"M 330,632 C 359,575 420,542 505,542 C 540,449 624,390 718,390 C 806,390 886,449 910,538 C 929,531 947,528 964,528 C 1025,528 1074,576 1074,636 C 1127,661 1166,701 1166,754 C 1166,818 1114,870 1050,870 H 310 C 247,870 197,819 197,756 C 197,699 252,646 330,632 Z\" />\n  <path id=\"back\" d=\"M 315,632 C 343,569 409,526 486,526 C 520,431 605,372 700,372 C 795,372 882,434 909,517 C 928,511 947,508 964,508 C 1027,508 1077,564 1077,636 C 1141,657 1189,700 1189,754 C 1189,826 1129,882 1052,882 H 310 C 242,882 189,827 189,756 C 189,697 242,643 315,632 Z\" />\n  <mask id=\"sunCut\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"1254\" height=\"1254\"><path fill=\"white\" d=\"M0 0H1254V1254H0Z\" /><circle cx=\"452\" cy=\"498\" r=\"224\" fill=\"none\" stroke=\"black\" stroke-width=\"13\" /><use xlink:href=\"#back\" fill=\"black\" stroke=\"black\" stroke-width=\"20\" stroke-linejoin=\"round\" /></mask>\n<mask id=\"haloCut\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"1254\" height=\"1254\"><path fill=\"white\" d=\"M0 0H1254V1254H0Z\" /><circle cx=\"452\" cy=\"498\" r=\"230.5\" fill=\"black\" /><use xlink:href=\"#back\" fill=\"black\" stroke=\"black\" stroke-width=\"20\" stroke-linejoin=\"round\" /></mask></defs>\n<g mask=\"url(#haloCut)\"><path d=\"M 328,172 C 331,153 345,149 357,162 C 393,200 420,233 455,233 C 497,233 530,191 569,159 C 581,149 593,155 594,170 C 596,217 598,265 626,287 C 651,309 702,299 744,285 C 762,278 774,294 760,311 L 704,388 L 629,529 L 470,666 L 312,656 C 258,649 211,648 155,669 C 138,675 128,662 139,648 L 175,601 C 200,566 187,538 154,519 L 96,493 C 80,486 80,474 95,466 L 159,430 C 196,409 207,380 187,346 L 147,306 C 135,291 145,277 160,281 C 206,294 256,310 290,280 C 319,255 322,211 328,172 Z\" transform=\"translate(7 7)\" fill=\"#D9B63F\" /><path d=\"M 328,172 C 331,153 345,149 357,162 C 393,200 420,233 455,233 C 497,233 530,191 569,159 C 581,149 593,155 594,170 C 596,217 598,265 626,287 C 651,309 702,299 744,285 C 762,278 774,294 760,311 L 704,388 L 629,529 L 470,666 L 312,656 C 258,649 211,648 155,669 C 138,675 128,662 139,648 L 175,601 C 200,566 187,538 154,519 L 96,493 C 80,486 80,474 95,466 L 159,430 C 196,409 207,380 187,346 L 147,306 C 135,291 145,277 160,281 C 206,294 256,310 290,280 C 319,255 322,211 328,172 Z\" fill=\"#FFDC52\" /></g>\n<circle cx=\"452\" cy=\"498\" r=\"217.5\" fill=\"#E45A52\" mask=\"url(#sunCut)\" />\n<path d=\"M315 910H480L400 1102H172Z M543 910H710L786 1102H469Z M774 910H940L1079 1102H850Z\" transform=\"translate(7 7)\" fill=\"#D9B63F\" />\n<path d=\"M315 910H480L400 1102H172Z M543 910H710L786 1102H469Z M774 910H940L1079 1102H850Z\" fill=\"#FFDC52\" />\n<use xlink:href=\"#back\" fill=\"#FFFFFF\" /><use xlink:href=\"#cloud\" fill=\"#CDD2DC\" />\n</svg>"],
+    ["rustidc", "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" role=\"img\" viewBox=\"83 154 1106 955\"><title>Sun and cloud</title>\n<defs>\n  <path id=\"logo-light-cloud\" d=\"M 330,632 C 359,575 420,542 505,542 C 540,449 624,390 718,390 C 806,390 886,449 910,538 C 929,531 947,528 964,528 C 1025,528 1074,576 1074,636 C 1127,661 1166,701 1166,754 C 1166,818 1114,870 1050,870 H 310 C 247,870 197,819 197,756 C 197,699 252,646 330,632 Z\" />\n  <path id=\"logo-light-back\" d=\"M 315,632 C 343,569 409,526 486,526 C 520,431 605,372 700,372 C 795,372 882,434 909,517 C 928,511 947,508 964,508 C 1027,508 1077,564 1077,636 C 1141,657 1189,700 1189,754 C 1189,826 1129,882 1052,882 H 310 C 242,882 189,827 189,756 C 189,697 242,643 315,632 Z\" />\n  <mask id=\"logo-light-sunCut\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"1254\" height=\"1254\"><path fill=\"white\" d=\"M0 0H1254V1254H0Z\" /><circle cx=\"452\" cy=\"498\" r=\"224\" fill=\"none\" stroke=\"black\" stroke-width=\"13\" /><use xlink:href=\"#logo-light-back\" fill=\"black\" stroke=\"black\" stroke-width=\"20\" stroke-linejoin=\"round\" /></mask>\n<mask id=\"logo-light-haloCut\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"1254\" height=\"1254\"><path fill=\"white\" d=\"M0 0H1254V1254H0Z\" /><circle cx=\"452\" cy=\"498\" r=\"230.5\" fill=\"black\" /><use xlink:href=\"#logo-light-back\" fill=\"black\" stroke=\"black\" stroke-width=\"20\" stroke-linejoin=\"round\" /></mask></defs>\n<g mask=\"url(#logo-light-haloCut)\" class=\"halo-open\"><path d=\"M 328,172 C 331,153 345,149 357,162 C 393,200 420,233 455,233 C 497,233 530,191 569,159 C 581,149 593,155 594,170 C 596,217 598,265 626,287 C 651,309 702,299 744,285 C 762,278 774,294 760,311 L 704,388 L 629,529 L 470,666 L 312,656 C 258,649 211,648 155,669 C 138,675 128,662 139,648 L 175,601 C 200,566 187,538 154,519 L 96,493 C 80,486 80,474 95,466 L 159,430 C 196,409 207,380 187,346 L 147,306 C 135,291 145,277 160,281 C 206,294 256,310 290,280 C 319,255 322,211 328,172 Z\" transform=\"translate(7 7)\" fill=\"#D9B63F\" /><path d=\"M 328,172 C 331,153 345,149 357,162 C 393,200 420,233 455,233 C 497,233 530,191 569,159 C 581,149 593,155 594,170 C 596,217 598,265 626,287 C 651,309 702,299 744,285 C 762,278 774,294 760,311 L 704,388 L 629,529 L 470,666 L 312,656 C 258,649 211,648 155,669 C 138,675 128,662 139,648 L 175,601 C 200,566 187,538 154,519 L 96,493 C 80,486 80,474 95,466 L 159,430 C 196,409 207,380 187,346 L 147,306 C 135,291 145,277 160,281 C 206,294 256,310 290,280 C 319,255 322,211 328,172 Z\" fill=\"#FFDC52\" /></g>\n<g class=\"sun-rise\"><circle cx=\"452\" cy=\"498\" r=\"217.5\" fill=\"#E45A52\" mask=\"url(#logo-light-sunCut)\" />\n</g><g class=\"ray\" style=\"--delay:1.5s;--duration:1.30s\"><path d=\"M315 910H480L400 1102H172Z\" transform=\"translate(7 7)\" fill=\"#D9B63F\" />\n<path d=\"M315 910H480L400 1102H172Z\" fill=\"#FFDC52\" />\n</g><g class=\"ray\" style=\"--delay:1.8s;--duration:1.00s\"><path d=\"M543 910H710L786 1102H469Z\" transform=\"translate(7 7)\" fill=\"#D9B63F\" />\n<path d=\"M543 910H710L786 1102H469Z\" fill=\"#FFDC52\" />\n</g><g class=\"ray\" style=\"--delay:2.05s;--duration:0.75s\"><path d=\"M774 910H940L1079 1102H850Z\" transform=\"translate(7 7)\" fill=\"#D9B63F\" />\n<path d=\"M774 910H940L1079 1102H850Z\" fill=\"#FFDC52\" />\n</g><g class=\"cloud-fill\"><use xlink:href=\"#logo-light-back\" fill=\"#FFFFFF\" /><use xlink:href=\"#logo-light-cloud\" fill=\"#CDD2DC\" />\n</g></svg>"],
+    ["baiyun-browser", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 76\"><defs>\n      <linearGradient id=\"sky\" x1=\"0\" x2=\"0.9\" y1=\"0\" y2=\"1\">\n        <stop stop-color=\"#4ee6ef\"/><stop offset=\"0.48\" stop-color=\"#169cff\"/><stop offset=\"1\" stop-color=\"#3954ed\"/>\n      </linearGradient>\n      <linearGradient id=\"fold\" x1=\"0\" x2=\".95\" y1=\"1\" y2=\"0\">\n        <stop stop-color=\"#1944bf\"/><stop offset=\"1\" stop-color=\"#16c2ed\"/>\n      </linearGradient>\n      </defs>\n        <path fill=\"url(#sky)\" d=\"M37 69H22C9 69 2 59 2 48s8-20 19-21C23 13 34 3 49 3c15 0 26 10 29 24 11 2 17 10 17 21 0 12-10 21-22 21H52l18-42L20 49l18 6Z\"/>\n        <path fill=\"url(#fold)\" d=\"M39 55 70 27 49 69H37Z\"/>\n        <path fill=\"#fff\" d=\"m39 55 31-28-25 34-8 8z\"/>\n      </svg>"],
+    ["pulse", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><rect x=\"2\" y=\"2\" width=\"44\" height=\"44\" rx=\"13\" fill=\"#6c53cf\"/><path d=\"M8 25h8l5-13 6 24 5-15 3 4h5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"]
+  ]);
+  function marketIcon(id){
+    const svg=marketIcons.get(id);
+    return svg?'<img width="32" height="32" alt="" src="data:image/svg+xml,'+encodeURIComponent(svg)+'">':'';
+  }
   function projectLink(url,title){
     if(!/^https:\/\/github\.com\/[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+(?:[\/#].*)?$/.test(url))return '';
-    return '<a class="brs-link" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+title+' ↗</a>';
+    return '<a class="brs-link" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+title+' '+icon('external')+'</a>';
   }
   let marketData=null, marketTimer, marketEpoch=0;
   const marketStatus=d=>d.source==='builtin'?'未能验证在线目录，已使用内置列表。请检查网络和系统时间。':
@@ -1599,7 +1691,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     const online=d.source==='online'||d.source==='cache';
     const own=d.manager, current=dashboard.managerVersion;
     const release=a=>a?.version?'<details><summary>版本 '+esc(a.version)+' · 更新说明</summary><p style="white-space:pre-wrap">'+esc(a.notes)+'</p><small>Linux x86_64 · '+fileSize(a.size)+' · 最低管理器 '+esc(a.minManager)+'</small></details>':'';
-    const fallback=a=>/^https:\/\/pan\.quark\.cn\/s\/[a-zA-Z0-9]+$/.test(a?.fallback||'')?'<a class="brs-link" href="'+esc(a.fallback)+'" target="_blank" rel="noopener noreferrer">下载慢？夸克备用 ↗</a>':'';
+    const fallback=a=>/^https:\/\/pan\.quark\.cn\/s\/[a-zA-Z0-9]+$/.test(a?.fallback||'')?'<a class="brs-link" href="'+esc(a.fallback)+'" target="_blank" rel="noopener noreferrer">下载慢？夸克备用 '+icon('external')+'</a>':'';
     const selfUpdate=d.updates.find(x=>x.id==='rustsite');
     const card='<article><h3>Rust 站点管理器</h3><div>当前 '+esc(current)+(own?'　最新 '+esc(own.version):'')+'</div>'+release(own)+
       '<div class="brs-actions">'+projectLink(own?.url||repoURL+'/releases/latest','GitHub 下载')+fallback(own)+
@@ -1610,7 +1702,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
         const u=d.updates.find(x=>x.id===a.id&&x.domain===s.domain);
         return '<div class="brs-line">'+esc(s.domain)+' · '+esc(s.version)+(u&&online?btn('market-get','升级至 '+u.latest,'brs-primary','data-app="'+esc(a.id)+'" data-domain="'+esc(s.domain)+'"'):'')+'</div>';
       }).join('');
-      return '<article><div class="brs-line"><h3>'+esc(a.name)+'</h3><span class="brs-pill">'+esc(a.category)+'</span></div>'+
+      return '<article><div class="brs-line">'+marketIcon(a.id)+'<h3>'+esc(a.name)+'</h3><span class="brs-pill">'+esc(a.category)+'</span></div>'+
         '<p>'+esc(a.description)+'</p><small>'+esc(a.requirements)+'</small>'+release(a)+instances+
         '<div class="brs-actions" style="flex-wrap:wrap">'+projectLink(a.url||a.packages,'GitHub 下载')+fallback(a)+
         btn('from-market','导入 ZIP','brs-link','data-app="'+esc(a.id)+'"')+
@@ -1624,7 +1716,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
         view.querySelector('[data-market-list]').outerHTML=content;
       }
       view.querySelector('[data-market-status]').textContent=status;
-    }else paint(bar(updatesOnly?'检查更新':'白云 Rust 应用市场',btn(updatesOnly?'market':'updates',updatesOnly?'应用市场':'检查更新','brs-link')+btn(updatesOnly?'updates':'market','立即刷新','brs-soft')+btn('quick','导入应用包','brs-primary'))+
+    }else paint(bar(updatesOnly?'检查更新':'白云 Rust 应用市场',btn(updatesOnly?'market':'updates',updatesOnly?'应用市场':'检查更新','brs-link')+btn(updatesOnly?'updates':'market','立即刷新','brs-soft')+btn('quick','导入应用包','brs-primary'),'brs-market-bar')+
       '<p class="brs-muted" data-market-status>'+esc(status)+'</p>'+content+
       '<p>仅检查版本，不会自动安装。应用上架投稿 <a href="mailto:wsygxb@qq.com">wsygxb@qq.com</a> · '+projectLink(repoURL+'/blob/main/QUICKSTART.md','开发者适配指南')+'</p>');
     clearTimeout(marketTimer);
@@ -1691,7 +1783,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     const blocked=info.cargo&&!info.builder;
     const input=(key,title,type='text',extra='')=>'<input required type="'+type+'" name="'+key+
       '" aria-label="'+esc(title)+'" autocomplete="'+(type==='password'?'new-password':'off')+'" '+extra+'>';
-    const target=u?'<div class="brs-hint">即将更新 '+esc(u.domain)+'　·　'+esc(u.version)+' → '+esc(info.version)+'。现有配置和数据库保持不变。</div>':
+    const target=u?'<div class="brs-hint">即将更新 '+esc(u.domain)+'　·　'+esc(u.version)+' 至 '+esc(info.version)+'。现有配置和数据库保持不变。</div>':
       (canChoose?field('访问方式','<select name="access" aria-label="访问方式"><option value="project">仅本机访问（无需域名）</option><option value="website">网站（绑定域名）</option></select>'):'')+
       '<div data-web>'+field('网站域名',input('domain','网站域名','text','placeholder="app.example.com" maxlength="180" autocapitalize="off"'),
         '使用已解析的空闲域名，放行 80 端口。')+
