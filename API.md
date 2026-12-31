@@ -2,6 +2,10 @@
 
 同一个 POST 入口处理插件操作。启用 API 时仅授权实际执行机的公网 IP，密钥仅放在受信任的设备上。可直接使用[宝塔 API Skill](https://github.com/touensan/baota-api-skill) 自动导入管理器和独立应用。[配图和提示词](README.md#全自动安装)
 
+## 3.2.0 在线更新
+
+同样使用已认证的 manage 入口。marketCheck 可传 refresh=true，返回 source、checked、manager、apps、updates。marketDownload 提交应用 id 和对应 sha256，成功后将 ticket、size 交给 appInspect 继续原有确认流程。managerUpgrade 仅在明确确认后传 id=rustsite、sha256、from（当前版本）和 confirm=true。应用安装接口不能更新管理器。后台计划任务只检查版本。
+
 ## 快捷安装接口
 
 3.0.0 使用[应用规范 1](QUICKSTART.md)。原有 2.7 专用安装调用已移除。对 `/plugin?action=a&name=rustsite&s=manage` 发签名 POST。调用时将 JSON 作为 multipart 的 `options` 文件发送。禁止记录表单内容或上传凭据。

@@ -24,6 +24,11 @@ const path = require('node:path');
         window.ops.push(req);
         const ok=data=>Response.json({status:true,data});
         if(op==='overview')return ok({platform:{arch:'x86_64',systemd:true,nginx:true},sites:[],managerVersion:'3.1.0'});
+        if(op==='marketCheck')return ok({checked:Date.now()/1000,source:'online',
+          manager:{id:'rustsite',version:'3.2.0',minManager:'3.1.0',size:340000,notes:'在线更新'},
+          apps:[{id:'pulse',name:'Pulse',category:'示例',description:'健康检查',version:'1.0.0',size:1000,minManager:'3.0.0',sha256:'demo'}],
+          updates:[{id:'rustsite',latest:'3.2.0'}]});
+        if(op==='marketDownload')return ok({ticket:'online',size:1000});
         if(op==='uploadLimits')return ok({available:8*1024**3,chunkSize:step});
         if(op==='upload'){
           const part=body.get('chunk'),id=ticket||'part'+(++serial);
@@ -63,6 +68,17 @@ const path = require('node:path');
       if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,name+'.png'),animations:'disabled'});
     };
     await page.goto('https://panel.test/');
+    await page.getByText('有 1 项更新').first().waitFor();
+    assert.equal((await ops('managerUpgrade')).length,0);
+    await action('updates').click();
+    await action('manager-upgrade').waitFor();
+    await ready();await shot('updates');
+    await action('market').click();await action('market-get').waitFor();
+    await ready();await shot('market');
+    await action('market-get').click();await page.locator('[data-app-form]').waitFor();
+    assert.equal((await ops('marketDownload')).length,1);
+    assert.equal((await ops('appInstall')).length,0);
+    await page.reload();
     await action('quick').click();
     await input.setInputFiles([zip('pulse-linux-x86_64.zip',4194311),zip('demo.zip',643)]);
     await action('queue-retry').waitFor();

@@ -9,7 +9,7 @@ from pathlib import Path
 package = Path("rustsite")
 out = Path("output")
 out.mkdir(exist_ok=True)
-files = ["info.json", "install.sh", "icon.svg", "icon.png", "welcome",
+files = ["market.py", "info.json", "install.sh", "icon.svg", "icon.png", "welcome",
          "quick.py", "catalog.json", "index.html", "rustsite_main.py", "manager.py", "cargo_job.py", "remote_cargo.py"]
 meta = json.loads((package / "info.json").read_text())
 assert meta["name"] == "rustsite" and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", meta["versions"])

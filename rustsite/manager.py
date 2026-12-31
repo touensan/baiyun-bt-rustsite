@@ -16,6 +16,7 @@ import struct
 import subprocess
 import tempfile
 import time
+import types
 import zipfile
 from pathlib import Path
 
@@ -2850,13 +2851,20 @@ class Manager:
         request = options.get("op")
         op = {"appInstall": "create", "appUpdate": "publish"}.get(request, request)
         web_ops = WEB_ACTIONS + ("appHttps", "serviceSettings", "serviceBoot", "switchRelease", "expose")
-        require(op in ("overview", "appCatalog", "appInspect", "buildStatus", "browse", "inspect", "discover", "takeover", "unlink",
+        require(op in ("marketCheck", "marketDownload", "managerUpgrade", "overview", "appCatalog", "appInspect", "buildStatus", "browse", "inspect", "discover", "takeover", "unlink",
                        "web", "upload", "uploadLimits", "uploadStatus", "uploadCancel", "importPackage", "create", "publish", "settings", "rollback", "start", "restart",
                        "stop", "detach", "restore", "logs", "probe", "recover")
                 + web_ops, "不支持的操作。")
         self.root.mkdir(mode=0o700, exist_ok=True)
         require(not self.root.is_symlink() and self.root.stat().st_uid == os.geteuid()
                 and self.root.stat().st_mode & 0o077 == 0, "私有数据目录的属主或权限异常，已暂停操作。")
+        if op in ("marketCheck", "marketDownload", "managerUpgrade"):
+            spec = importlib.util.spec_from_file_location("rustsite_market", Path(__file__).with_name("market.py"))
+            market = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(market)
+            backend = types.SimpleNamespace(**globals())
+            if op == "marketCheck":
+                return market.check(self, backend, options.get("refresh") is True)
         if op == "overview":
             return self.dashboard()
         if op == "appCatalog":
@@ -2874,6 +2882,8 @@ class Manager:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise Problem("另一个项目操作正在执行，请稍后重试。")
+            if op in ("marketDownload", "managerUpgrade"):
+                return market.install(self, backend, options)
             if op == "takeover":
                 return takeover_service(self.panel, self.root, options)
             if op == "uploadLimits":

@@ -1,10 +1,18 @@
 # 白云宝塔 Rust 站点管理插件
 
-简体中文 · [English](README.en.md) · [下载管理器](https://github.com/touensan/baiyun-bt-rustsite/releases/latest/download/rustsite.zip) · [应用市场](APPS.md) · [开发者适配指南](QUICKSTART.md) · [API](API.md)
+[插件官网](https://btrust.whiteyun.com/) · 简体中文 · [English](README.en.md) · [下载管理器](https://github.com/touensan/baiyun-bt-rustsite/releases/latest/download/rustsite.zip) · [应用市场](APPS.md) · [开发者适配指南](QUICKSTART.md) · [API](API.md)
 
-在宝塔里管理 Rust 网站、接口和后台进程。可以直接添加自己的程序，或接管正在运行的服务。**管理器只装一次**，3.1.0 的插件包约 339 KB，不含任何市场应用。想装现成项目时，再下载那个项目的应用包。
+在宝塔里管理 Rust 网站、接口和后台进程。可以直接添加自己的程序，或接管正在运行的服务。**管理器只装一次**，3.2.0 的插件包约 346 KB，不含任何市场应用。进入应用市场即可在线安装，也可导入独立应用包。
 
 **会用宝塔面板安装 WordPress，就能照着这份图文教程装好 Rust 站点管理器。**
+
+## 在线安装和自动检查更新
+
+3.2.0 起，打开项目列表时自动检查管理器及有应用 ID 和版本号的项目。启用 cron 且支持 /etc/cron.d 的服务器还会每 6 小时检查一次。打开应用市场后每分钟刷新。只下载公共目录，不上传本机项目清单。普通接管服务不会按名称猜测版本。
+
+点击「检查更新」或「有更新」查看版本与说明。选择升级后按提示确认。更新管理器会保留旧目录，应用更新继续使用原有发布与健康检查。升级前请另行备份数据库、配置和上传文件。3.1.x 用户请先手动导入一次 3.2.0。
+
+在线功能需要面板 Python 支持 cryptography 的 Ed25519 校验。签名不通过或网络中断时会使用有效缓存或内置清单，仍能手动导入。管理器只接受目录中已签名的固定版本链接，下载时核对 SHA-256。欢迎向 [wsygxb@qq.com](mailto:wsygxb@qq.com) 投稿。
 
 ## 导入大安装包
 
@@ -64,7 +72,7 @@
 
 ### 1. 从开源项目下载
 
-打开 **应用市场**，找到要装的项目，点「下载应用包」。各项目单独发版，第一次建议选 **Linux 成品 ZIP**。
+打开 **应用市场**，选择「在线安装」或「GitHub 下载」。各项目单独发版，第一次建议选 **Linux 成品 ZIP**。
 
 - **[RustPan](https://github.com/touensan/RustPan)**　搭建自己的外链网盘，支持付费下载、会员空间和 AI 审核。下载 `rustpan-linux-x86_64.zip`。[网盘安装图解](https://github.com/touensan/RustPan/blob/main/docs/baota.md)
 - **[RustIDC](https://github.com/touensan/RustIDC)**　搭建云服务官网、用户控制台和运营后台。下载名称中带 `rustsite` 的应用包。

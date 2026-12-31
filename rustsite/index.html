@@ -657,6 +657,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     note.innerHTML='<span class="brs-grow">'+esc(message)+'</span>'+(kind==='busy'?'':btn('close','关闭','brs-link'));
   }
   function paint(html,cls=''){
+    clearTimeout(marketTimer);marketEpoch++;
     view.className='brs-view '+cls;
     view.innerHTML=html;view.scrollTop=0;
     if(!cls.includes('brs-detail')){
@@ -958,7 +959,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     const job=dashboard.build;
     const tools='<div class="brs-tools"><div class="brs-line">'+
       iconBtn('add','添加站点','plus','brs-primary')+
-      btn('quick','快捷安装','brs-soft')+btn('market','应用市场','brs-link')+
+      btn('quick','快捷安装','brs-soft')+btn('market','应用市场','brs-link')+btn('updates','检查更新','brs-soft')+
       iconBtn('discover','扫描接管','radar','brs-soft','title="自动扫描本机正在运行的 Rust 服务并无损接管"')+
       (job?btn('build',job.done?'编译任务':'正在编译 · 查看进度',job.done?'':'brs-link'):'')+helpButton()+'</div>'+
       '<div class="brs-line"><select data-category aria-label="分类">'+[['all','全部分类'],['website','已绑域名'],['project','独立服务']].map(([key,title])=>option(key,title,list.kind)).join('')+'</select>'+
@@ -967,7 +968,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       svgButton('search','搜索','search')+'</div>'+svgButton('home','刷新','refresh')+'</div></div>';
     const warning=!p.systemd?'<p class="brs-hint brs-bad">需要 systemd 才能托管程序。</p>':!p.nginx?'<p class="brs-hint">当前可运行内部服务。绑定网站域名还需要 Nginx。</p>':'';
     paint(tools+warning+'<div class="brs-grid"></div><div class="brs-paging"><div class="brs-system"><span>宝塔 '+esc(p.panel)+'</span><span>'+esc(p.arch)+'</span>'+envTags+'</div><div class="brs-pages"></div></div>','brs-list');
-    drawTable();
+    drawTable();autoCheck();
   }
   async function home(){
     wizard=null;
@@ -1572,20 +1573,79 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     if(!/^https:\/\/github\.com\/[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+(?:[\/#].*)?$/.test(url))return '';
     return '<a class="brs-link" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+title+' ↗</a>';
   }
-  async function appMarket(){
-    const items=await send({op:'appCatalog'});
-    paint(bar('应用市场',btn('quick','导入应用包','brs-primary'))+
-      '<p class="brs-muted">从开发者的发布页下载独立应用 ZIP，在这里导入。管理器与各个应用分别更新。</p>'+
-      '<div class="brs-catalog">'+items.map(item=>{
-        const site=dashboard.sites.filter(s=>s.app?.id===item.id);
-        return '<article><div class="brs-line"><span class="brs-mark">'+icon(item.id==='pulse'?'radar':'globe')+'</span>'+
-          '<h3>'+esc(item.name)+'</h3><span class="brs-pill">'+esc(item.category)+'</span></div>'+
-          '<p>'+esc(item.description)+'</p><small>'+esc(item.requirements)+'</small>'+
-          (site.length?'<div class="brs-muted">本机已安装 '+site.length+' 个实例，更新请进入对应项目。</div>':'')+
-          '<div class="brs-actions">'+projectLink(item.project,'开源项目')+projectLink(item.packages,'下载应用包')+
-          btn('from-market','导入安装','brs-soft','data-app="'+esc(item.id)+'"')+'</div></article>';
-      }).join('')+'</div><div class="brs-line">'+projectLink(repoURL+'/blob/main/APPS.md','更多项目与收录申请')+
-      projectLink(repoURL+'/blob/main/QUICKSTART.md','开发者适配指南')+'</div>');
+  let marketData=null, marketTimer, marketEpoch=0;
+  const marketStatus=d=>d.source==='builtin'?'未能验证在线目录，已使用内置列表。请检查网络和系统时间。':
+    (d.source==='offline'?'连接失败，显示上次验证的版本。':'上次检查 ')+new Date(d.checked*1000).toLocaleString();
+  async function autoCheck(){
+    const node=view.querySelector('[data-do="updates"]');
+    if(!node)return;
+    try{
+      const data=await send({op:'marketCheck'});
+      if(!node.isConnected)return;
+      marketData=data;
+      const labels=data.updates.map(u=>u.domain?u.domain+' '+u.latest:'管理器 '+u.latest);
+      node.textContent=labels.length?'有 '+labels.length+' 项更新':'检查更新';
+      node.title=labels.join('、')||marketStatus(data);
+      node.classList.toggle('brs-primary',!!labels.length);
+      if(data.source==='builtin'||data.source==='offline')node.textContent=labels.length?'上次发现 '+labels.length+' 项更新':'检查更新 · 离线';
+    }catch(_){node.title='暂时无法检查更新，可手动重试';}
+    if(node.isConnected)marketTimer=setTimeout(autoCheck,6*3600000);
+  }
+  async function appMarket(updatesOnly=false,silent=false){
+    const epoch=++marketEpoch;
+    const d=await send({op:'marketCheck',refresh:true});
+    if(epoch!==marketEpoch||!root.isConnected)return;
+    marketData=d;
+    const online=d.source==='online'||d.source==='cache';
+    const own=d.manager, current=dashboard.managerVersion;
+    const release=a=>a?.version?'<details><summary>版本 '+esc(a.version)+' · 更新说明</summary><p style="white-space:pre-wrap">'+esc(a.notes)+'</p><small>Linux x86_64 · '+fileSize(a.size)+' · 最低管理器 '+esc(a.minManager)+'</small></details>':'';
+    const fallback=a=>/^https:\/\/pan\.quark\.cn\/s\/[a-zA-Z0-9]+$/.test(a?.fallback||'')?'<a class="brs-link" href="'+esc(a.fallback)+'" target="_blank" rel="noopener noreferrer">下载慢？夸克备用 ↗</a>':'';
+    const selfUpdate=d.updates.find(x=>x.id==='rustsite');
+    const card='<article><h3>Rust 站点管理器</h3><div>当前 '+esc(current)+(own?'　最新 '+esc(own.version):'')+'</div>'+release(own)+
+      '<div class="brs-actions">'+projectLink(own?.url||repoURL+'/releases/latest','GitHub 下载')+fallback(own)+
+      (online&&selfUpdate?btn('manager-upgrade','升级管理器','brs-primary'):online?'<span>已是最新版</span>':'')+'</div></article>';
+    const apps=d.apps.filter(a=>!updatesOnly||dashboard.sites.some(s=>s.app?.id===a.id)).map(a=>{
+      const sites=dashboard.sites.filter(s=>s.app?.id===a.id);
+      const instances=sites.map(s=>{
+        const u=d.updates.find(x=>x.id===a.id&&x.domain===s.domain);
+        return '<div class="brs-line">'+esc(s.domain)+' · '+esc(s.version)+(u&&online?btn('market-get','升级至 '+u.latest,'brs-primary','data-app="'+esc(a.id)+'" data-domain="'+esc(s.domain)+'"'):'')+'</div>';
+      }).join('');
+      return '<article><div class="brs-line"><h3>'+esc(a.name)+'</h3><span class="brs-pill">'+esc(a.category)+'</span></div>'+
+        '<p>'+esc(a.description)+'</p><small>'+esc(a.requirements)+'</small>'+release(a)+instances+
+        '<div class="brs-actions" style="flex-wrap:wrap">'+projectLink(a.url||a.packages,'GitHub 下载')+fallback(a)+
+        btn('from-market','导入 ZIP','brs-link','data-app="'+esc(a.id)+'"')+
+        (online&&!updatesOnly?btn('market-get','在线安装','brs-soft','data-app="'+esc(a.id)+'"'):'')+'</div></article>';
+    }).join('');
+    const content='<div data-market-list class="brs-catalog">'+(updatesOnly?card:'')+apps+'</div>';
+    const status=marketStatus(d)+(online?' · '+(d.updates.length?'发现 '+d.updates.length+' 项更新':'已收录的项目暂无更新'):'');
+    if(silent){
+      if(!view.querySelector('[data-market-list]'))return;
+      if(view.querySelector('[data-market-list]').outerHTML!==content&&!view.querySelector('details[open]')){
+        view.querySelector('[data-market-list]').outerHTML=content;
+      }
+      view.querySelector('[data-market-status]').textContent=status;
+    }else paint(bar(updatesOnly?'检查更新':'白云 Rust 应用市场',btn(updatesOnly?'market':'updates',updatesOnly?'应用市场':'检查更新','brs-link')+btn(updatesOnly?'updates':'market','立即刷新','brs-soft')+btn('quick','导入应用包','brs-primary'))+
+      '<p class="brs-muted" data-market-status>'+esc(status)+'</p>'+content+
+      '<p>仅检查版本，不会自动安装。应用上架投稿 <a href="mailto:wsygxb@qq.com">wsygxb@qq.com</a> · '+projectLink(repoURL+'/blob/main/QUICKSTART.md','开发者适配指南')+'</p>');
+    clearTimeout(marketTimer);
+    marketTimer=setTimeout(()=>{if(root.isConnected&&!busy&&view.querySelector('[data-market-list]'))appMarket(updatesOnly,true).catch(()=>{});},60000);
+  }
+  async function marketGet(el){
+    const item=marketData.apps.find(a=>a.id===el.dataset.app);
+    const update=el.dataset.domain?dashboard.sites.find(s=>s.domain===el.dataset.domain&&s.app?.id===item.id):null;
+    if(el.dataset.domain&&!update)throw Error('项目已变化，请刷新。');
+    show('正在从 GitHub 下载并核验 '+item.name+' '+item.version+'，请稍候…','busy');
+    const origin=await send({op:'marketDownload',id:item.id,sha256:item.sha256});
+    wizard={update,expected:item.id};
+    await inspectApp(origin);
+  }
+  async function managerUpgrade(){
+    const item=marketData.manager;
+    if(!window.confirm('将管理器从 '+dashboard.managerVersion+' 升级到 '+item.version+'。\n仅替换插件，保留原目录，不升级应用或数据库。确认继续？'))return;
+    show('正在下载并验证插件…','busy');
+    const done=await send({op:'managerUpgrade',id:item.id,sha256:item.sha256,from:dashboard.managerVersion,confirm:true});
+    paint('<p class="brs-hint">管理器已升级到 '+esc(done.version)+'，请刷新宝塔面板。原版保存在面板目录 '+esc(done.backup)+'。</p>');
+    show();
   }
   function appPicker(update=null,expected=''){
     wizard={update,expected:update?.app.id||expected};
@@ -1819,6 +1879,9 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       }
       return;
     }
+    if(action==='updates')return appMarket(true);
+    if(action==='market-get')return marketGet(el);
+    if(action==='manager-upgrade')return managerUpgrade();
     if(action==='market')return appMarket();
     if(action==='quick')return appPicker();
     if(action==='from-market')return appPicker(null,el.dataset.app);

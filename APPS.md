@@ -1,6 +1,6 @@
 # 快捷安装应用市场
 
-打开宝塔「Rust 站点管理 → 应用市场」，在项目卡片上点「下载应用包」。从项目发布页下载成品 ZIP，再回到同一张卡片点「导入安装」。每个项目独立更新，应用包不用解压。
+打开宝塔「Rust 站点管理 → 应用市场」选择在线安装，或从 [官网](https://btrust.whiteyun.com/#market) 下载 ZIP 后导入。管理器和应用各自独立更新。
 
 ![应用市场与项目入口](docs/images/app-market.png)
 
@@ -11,9 +11,11 @@
 - **[白云浏览器](https://github.com/touensan/baiyun-rust-browser)**　[下载应用 ZIP](https://github.com/touensan/baiyun-rust-browser/releases/latest/download/baiyun-browser-linux-x86_64.zip)。核对来源后，在首次安装时勾选浏览器沙箱权限。已有 Chrome 或 Chromium 会直接复用，缺少内核时由应用从 Google 官方源下载。
 - **[Pulse](examples/pulse/README.md)** 提供本机健康检查与运行时长接口。无需域名和数据库。可下载[独立成品和源码](examples/pulse/README.md#下载应用包)体验两种安装方式。
 
-市场采用随插件发布的[本地目录](rustsite/catalog.json)。RustPan 自 3.0.1 起出现在面板里。已装 3.0.0 的用户可通过上方链接下载网盘 ZIP，从「快捷安装」导入，无需重装管理器。管理器不会主动联系第三方下载或执行应用。
+3.2.0 自动读取签名目录，断网可使用缓存或内置列表。安装和更新均需确认。
 
 ## 提交项目
+
+投稿邮箱 [wsygxb@qq.com](mailto:wsygxb@qq.com)。
 
 在自己的公开仓库里按[规范 1](QUICKSTART.md)制作应用包，发布 SHA-256、系统要求、数据库兼容范围、升级与备份说明。请提供实际可下载的应用文件，避免附带宝塔管理器、密钥或业务数据。
 
