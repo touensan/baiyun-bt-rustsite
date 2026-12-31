@@ -1,6 +1,6 @@
 # 白云宝塔 Rust 站点管理插件
 
-[插件官网](https://btrust.whiteyun.com/) · 简体中文 · [English](README.en.md) · [下载管理器](https://github.com/touensan/baiyun-bt-rustsite/releases/latest/download/rustsite.zip) · [应用市场](APPS.md) · [开发者适配指南](QUICKSTART.md) · [API](API.md)
+[插件官网](https://btrust.whiteyun.com/) · 简体中文 · [English](README.en.md) · [下载管理器](https://github.com/touensan/baiyun-bt-rustsite/releases/latest/download/rustsite.zip) · [在线应用市场](https://btrust.whiteyun.com/#market) · [应用投稿](APPS.md#提交项目) · [开发者适配指南](QUICKSTART.md) · [API](API.md)
 
 在宝塔里管理 Rust 网站、接口和后台进程。可以直接添加自己的程序，或接管正在运行的服务。**管理器只装一次**，3.2.0 的插件包约 346 KB，不含任何市场应用。进入应用市场即可在线安装，也可导入独立应用包。
 
