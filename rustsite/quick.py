@@ -2,7 +2,7 @@
 import json
 import re
 
-MANAGER = "3.2.1"
+MANAGER = "3.3.0"
 SCHEMA = 1
 VERSION = r"(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}"
 APP_ID = r"[a-z][a-z0-9_-]{0,47}"
@@ -55,14 +55,14 @@ def validate(meta):
     app = meta["app"]
     require(isinstance(app, dict) and type(app.get("schema")) is int and app["schema"] == SCHEMA,
             "此应用的快捷安装规范不受支持。请检查管理器版本，不会自动更换管理器。")
-    require(set(app) <= {"schema", "id", "name", "minManager", "check", "access", "mysql",
-                         "originEnv", "fields", "adminPath"}, "应用清单含未知字段，请查阅快捷安装规范。")
-    slug = app.get("id")
-    require(isinstance(slug, str) and re.fullmatch(APP_ID, slug), "应用 ID 请以小写字母开头，仅用小写英文字母、数字、横线或下划线。")
-    name = label(app.get("name", slug))
     minimum = app.get("minManager", "3.0.0")
     require(version(minimum) <= version(MANAGER),
             "此应用要求管理器至少 %s，当前为 %s。请独立升级管理器，应用不会覆盖它。" % (minimum, MANAGER))
+    require(set(app) <= {"schema", "id", "name", "minManager", "check", "access", "mysql",
+                         "originEnv", "fields", "adminPath", "update"}, "应用清单含未知字段，请查阅快捷安装规范。")
+    slug = app.get("id")
+    require(isinstance(slug, str) and re.fullmatch(APP_ID, slug), "应用 ID 请以小写字母开头，仅用小写英文字母、数字、横线或下划线。")
+    name = label(app.get("name", slug))
     version(meta.get("version"))
     require(meta["entry"] not in ("rustsite.json", "Cargo.toml", "Cargo.lock", "rustsite_main.py")
             and re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,95}", meta["entry"]),
@@ -71,6 +71,20 @@ def validate(meta):
     access = app.get("access", "both" if mode == "http" else "internal")
     require(mode in ("http", "tcp", "worker") and access in ("website", "internal", "both")
             and (mode == "http" or access == "internal"), "仅 HTTP 程序可绑定域名。TCP 和后台进程请选 internal。")
+    if "update" in app:
+        policy = app["update"]
+        require(isinstance(policy, dict) and set(policy) <= {"mode", "from", "drainSeconds"},
+                "请检查 update 字段，仅支持 mode、from 和 drainSeconds。")
+        strategy = policy.get("mode", "restart")
+        require(strategy in ("restart", "smooth"), "update.mode 请选择 restart 或 smooth。")
+        seconds = policy.get("drainSeconds", 60)
+        require(type(seconds) is int and 5 <= seconds <= 600, "drainSeconds 请填 5 至 600 的整数。")
+        if "from" in policy:
+            version(policy["from"])
+        if strategy == "smooth":
+            require(mode == "http", "仅 HTTP 应用支持平滑更新。")
+            require(version(minimum) >= (3, 3, 0), "平滑更新请将 minManager 设为 3.3.0 或更高。")
+        app = dict(app, update=dict(policy, mode=strategy, drainSeconds=seconds))
     health = meta.get("health", "/")
     require(isinstance(health, str) and re.fullmatch(r"/[a-zA-Z0-9._~/-]{0,180}", health)
             and not health.startswith("//") and ".." not in health, "请检查 health 路径。")
@@ -104,6 +118,28 @@ def validate(meta):
         register(spec.get("env"))
         label(spec.get("label"))
     return dict(app, name=name, access=access, check=mode, fields=fields, minManager=minimum)
+
+
+def update_policy(release):
+    policy = (release.get("app") or release).get("update")
+    if policy and policy.get("mode") == "smooth":
+        return dict(policy, drainSeconds=policy.get("drainSeconds", 60))
+
+
+def can_overlap(a, b):
+    old, new = a.get("app"), b.get("app")
+    if not old and not new:
+        return bool(update_policy(b))
+    if not old or not new or old["id"] != new["id"]:
+        return False
+    left, right = update_policy(a), update_policy(b)
+    if left and right:
+        return True
+    policy = left or right
+    if not policy or "from" not in policy:
+        return False
+    higher, lower = (a, b) if left else (b, a)
+    return version(policy["from"]) <= version(lower["version"]) < version(higher["version"])
 
 
 def parameters(app, values, db):

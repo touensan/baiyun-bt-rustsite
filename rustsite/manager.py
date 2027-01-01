@@ -4,6 +4,7 @@ import fcntl
 import hashlib
 import http.client
 import importlib.util
+import ipaddress
 import json
 import os
 import platform
@@ -11,12 +12,15 @@ import re
 import secrets
 import shutil
 import socket
+import ssl
 import stat
 import struct
 import subprocess
+import sys
 import tempfile
 import time
 import types
+import urllib.parse
 import zipfile
 from pathlib import Path
 
@@ -31,6 +35,8 @@ _spec = importlib.util.spec_from_file_location("rustsite_quick", Path(__file__).
 quick = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(quick)
 MIB = 1024 * 1024
+READY_TIMEOUT, RELOAD_TIMEOUT, STOP_TIMEOUT = 30, 10, 45
+DRAIN_MIN, DRAIN_IDLE, WITHDRAW, REPAIR, POLL = 5, 2, 10, 5, .25
 MAX_UPLOAD = 256 * MIB
 CHUNK = 2 * MIB
 CARGO_RESERVE = 512 * MIB
@@ -672,12 +678,14 @@ def environment(key, release):
     return "".join('%s="%s"\n' % (k, re.sub(r'([\\"])', r'\\\1', v)) for k, v in values.items())
 
 
-def service(key, directory, release):
-    program = "/run/" + key + "/app/" + release["entry"]
+def service(key, directory, release, slot="a"):
+    suffix = "-b" if slot == "b" else ""
+    runtime = key + suffix
+    program = "/run/" + runtime + "/app/" + release["entry"]
     args = [v.replace("{port}", str(release["port"])) for v in release["args"]]
     cwd = os.path.dirname(program)
     if release.get("cwd"):
-        cwd = "/run/" + key + "/app" + ("" if release["cwd"] == "." else "/" + release["cwd"])
+        cwd = "/run/" + runtime + "/app" + ("" if release["cwd"] == "." else "/" + release["cwd"])
     limits = []
     if release.get("memory"):
         limits.append("MemoryMax=%dM" % release["memory"])
@@ -692,19 +700,19 @@ StartLimitBurst=5
 
 [Service]
 Type=exec
-DynamicUser=yes
+DynamicUser=yes{user}
 StateDirectory={key}
 StateDirectoryMode=0700
-RuntimeDirectory={key}
+RuntimeDirectory={runtime}
 RuntimeDirectoryMode=0750
-BindReadOnlyPaths={folder}/releases/{version}/web:/run/{key}/app
+BindReadOnlyPaths={folder}/releases/{version}/web:/run/{runtime}/app
 WorkingDirectory={cwd}
-EnvironmentFile={folder}/environment
+EnvironmentFile={folder}/environment{suffix}
 ExecStart=/usr/bin/env {command}
 Restart={restart}
 {limits}
 RestartSec=3
-TimeoutStopSec=10
+TimeoutStopSec={stop}
 UMask=0077
 NoNewPrivileges=yes
 PrivateTmp=yes
@@ -727,6 +735,8 @@ StandardError=journal
 [Install]
 WantedBy=multi-user.target
 """.format(key=key, folder=directory, version=release["id"], cwd=cwd,
+           runtime=runtime, suffix=suffix, user="\nUser=" + key if suffix else "",
+           stop=30 if quick.update_policy(release) else 10,
            restart=release.get("restart", "on-failure"), limits="\n".join(limits),
            namespaces="user pid net" if release.get("browserSandbox") is True else "yes",
            command=" ".join([program] + args))
@@ -771,10 +781,13 @@ def http_status(domain, port, path, timeout=1):
 
 
 class System:
-    def __init__(self, directory):
+    def __init__(self, directory, slot="a"):
+        self.slot = slot
+        suffix = "-b" if slot == "b" else ""
+        self.env = directory / ("environment" + suffix)
         self.directory = directory
         self.key = directory.name
-        self.name = self.key + ".service"
+        self.name = self.key + suffix + ".service"
         self.unit = UNITS / self.name
 
     def check(self):
@@ -789,11 +802,11 @@ class System:
 
     def start(self, release):
         self.check()
-        write(self.directory / "environment", environment(self.key, release))
-        write(self.unit, service(self.key, self.directory, release), 0o644)
+        write(self.env, environment(self.key, release))
+        write(self.unit, service(self.key, self.directory, release, self.slot), 0o644)
         run("systemctl", "daemon-reload")
         run("systemctl", "reset-failed", self.name, check=False)
-        run("systemctl", "restart", self.name, timeout=20)
+        run("systemctl", "restart", self.name, timeout=STOP_TIMEOUT if quick.update_policy(release) else 20)
 
     def enable(self):
         run("systemctl", "enable", self.name)
@@ -801,14 +814,21 @@ class System:
     def disable(self):
         run("systemctl", "disable", self.name)
 
+    def stop_async(self):
+        self.check()
+        run("systemctl", "stop", "--no-block", self.name)
+
     def stop(self, remove=False):
         self.check()
         if self.unit.exists():
-            run("systemctl", "disable", "--now", self.name, timeout=20)
+            run("systemctl", "disable", "--now", self.name, timeout=STOP_TIMEOUT)
             if remove:
+                if self.status().get("ActiveState") == "failed":
+                    run("systemctl", "reset-failed", self.name, check=False)
                 self.unit.unlink()
                 run("systemctl", "daemon-reload")
-                remove_file(self.directory / "environment")
+        if remove:
+            remove_file(self.env)
 
     def healthy(self, domain, release):
         deadline = time.monotonic() + 10
@@ -835,7 +855,8 @@ class System:
         raise Problem("程序未在指定端口就绪。请确认 Linux 版本、端口和必填配置，或查看运行日志。")
 
     def logs(self):
-        return run("journalctl", "--unit=" + self.name, "--no-pager", "-n", "100", "-o",
+        units = [self.key + ".service", self.key + "-b.service"] if hasattr(self, "slot") else [self.name]
+        return run("journalctl", *("--unit=" + name for name in units), "--no-pager", "-n", "100", "-o",
                    "short-iso", check=False)[-32000:]
 
 
@@ -1334,6 +1355,66 @@ class Baota:
         run(NGINX, "-t")
         run(NGINX, "-s", "reload")
 
+    def workers(self):
+        prefix = NGINX.parent.parent
+        pidfile = getattr(self, "pidfile", None)
+        try:
+            if not pidfile:
+                config = (prefix / "conf/nginx.conf").read_text("utf8")
+                match = re.search(r"(?m)^\s*pid\s+([^\s;]+)\s*;", config)
+                pidfile = prefix / (match.group(1).strip("'\"") if match else "logs/nginx.pid")
+            master = int(pidfile.read_text().strip())
+            children = Path("/proc/%d/task/%d/children" % (master, master)).read_text().split()
+            active = set()
+            for pid in children:
+                try:
+                    title = Path("/proc", pid, "cmdline").read_bytes()
+                except (FileNotFoundError, ProcessLookupError):
+                    continue
+                if title.startswith(b"nginx: worker process") and b"shutting down" not in title:
+                    active.add(pid)
+            require(active, "没有找到运行中的 Nginx worker。")
+            return active
+        except (ValueError, OSError):
+            raise Problem("无法读取 Nginx 主进程或 worker，请检查 pid 文件。")
+
+    def reloaded(self, before):
+        deadline = time.monotonic() + RELOAD_TIMEOUT
+        while time.monotonic() < deadline:
+            try:
+                current = self.workers()
+                if current - before and not current.intersection(before):
+                    return True
+            except Problem:
+                pass
+            time.sleep(POLL)
+        return False
+
+    def proxy_health(self, record):
+        domain = record["domain"]
+        config = (self.vhost / (domain + ".conf")).read_text("utf8")
+        # Sites bound only to a specific address are not reachable through loopback.
+        ports = set(re.findall(r"(?:^|[;{}])\s*listen\s+(?:(?:0\.0\.0\.0|127\.0\.0\.1|\*|\[::\]):)?(\d+)(?=[\s;])", config, re.M))
+        if not ports.intersection({"80", "443"}):
+            return
+        current = record["current"]
+        path = current["health"]
+        if current.get("frontend") and current.get("strip"):
+            path = current["prefix"] + path
+        if "443" in ports and ("80" not in ports or "HTTP_TO_HTTPS_START" in config or current.get("https_only")):
+            client = http.client.HTTPSConnection(domain, 443, timeout=3, context=ssl._create_unverified_context())
+            client._create_connection = lambda addr, timeout, *args: socket.create_connection(("127.0.0.1", 443), timeout)
+            try:
+                client.request("GET", path, headers={"Host": domain, "Connection": "close"})
+                code = client.getresponse().status
+            except (OSError, http.client.HTTPException):
+                code = 0
+            finally:
+                client.close()
+        else:
+            code = http_status(domain, 80, path, timeout=3)
+        require(code and code not in (502, 503, 504), "本机 Nginx 代理检查失败，请检查网站配置。")
+
     def route(self, record, port):
         domain = record["domain"]
         key = site_key(record)
@@ -1341,7 +1422,7 @@ class Baota:
         before = target.read_bytes() if target.exists() else None
         after = route_config(self.store / key, record["current"], port).encode() if port is not None else None
         if before == after:
-            return
+            return False
         try:
             if after is None:
                 target.unlink()
@@ -1748,10 +1829,19 @@ class Baota:
 def summarize(record, system):
     current = record["current"]
     info = system.status()
+    policy = quick.update_policy(current)
+    retiring = record.get("retiring")
     def number(field):
         value = info.get(field, "")
         return int(value) if value.isdigit() and int(value) < (1 << 60) else 0
     return {"domain": record["domain"], "kind": record.get("kind", "website"), "mode": record["mode"],
+            "slot": record.get("slot", "a"), "smooth": bool(policy),
+            "rollbackSmooth": bool(record.get("previous") and record["previous"].get("check", "http") == "http"
+                                   and quick.can_overlap(current, record["previous"])),
+            "drainSeconds": policy["drainSeconds"] if policy else 60,
+            "update": "app" if current.get("app") else "manual" if policy else "",
+            "retiring": dict(version=retiring["version"], seconds=elapsed(retiring),
+                             limit=retiring["limit"]) if retiring else None,
             "state": info.get("ActiveState", "inactive"), "pid": number("MainPID"),
             "app": app_summary(record), "httpsOnly": bool(current.get("https_only")),
             "rss": number("MemoryCurrent"), "restarts": number("NRestarts"),
@@ -2557,7 +2647,8 @@ def discover_services(panel, root):
     for rec_path in root.glob("brs-*/record.json"):
         with contextlib.suppress(OSError, ValueError):
             rec = json.loads(rec_path.read_text("utf8"))
-            plugin_units[rec_path.parent.name + ".service"] = rec.get("webDomain") or rec.get("domain", "")
+            for suffix in (".service", "-b.service"):
+                plugin_units[rec_path.parent.name + suffix] = rec.get("webDomain") or rec.get("domain", "")
 
     tcp_map, unix_map = system_socket_inodes()
     port_sites, unix_sites = scan_nginx_site_map(panel)
@@ -2781,6 +2872,107 @@ def linked_services(root):
     return {name: LinkedService(name, spec) for name, spec in json.loads(path.read_text("utf8")).items()}
 
 
+def elapsed(retiring):
+    return max(0, int(time.time() - retiring["started"]))
+
+
+def established(port):
+    for table in (Path("/proc/net/tcp"), Path("/proc/net/tcp6")):
+        try:
+            with table.open() as stream:
+                next(stream, None)
+                for line in stream:
+                    row = line.split()
+                    if row[3] == "01" and int(row[1].split(":")[1], 16) == port:
+                        return True
+        except FileNotFoundError:
+            if table.name == "tcp":
+                return True
+        except (OSError, ValueError, IndexError):
+            return True
+    return False
+
+
+def nginx_exiting(workers):
+    # A buffered upload reaches the old port only after its body is complete, so
+    # an idle port is not enough while a pre-reload worker still serves clients.
+    for pid in workers:
+        with contextlib.suppress(OSError):
+            if Path("/proc", pid, "cmdline").read_bytes().startswith(b"nginx: worker process"):
+                return True
+    return False
+
+
+def loopback(release):
+    name = (release.get("app") or {}).get("originEnv")
+    if not name:
+        return False
+    value = release["env"].get(name, "")
+    try:
+        host = urllib.parse.urlsplit(value if "://" in value else "//" + value).hostname or ""
+    except ValueError:
+        return True
+    if host.rstrip(".").lower() == "localhost":
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+        return (getattr(ip, "ipv4_mapped", None) or ip).is_loopback
+    except ValueError:
+        return False
+
+
+def memory_check(system, old):
+    usage = system.status().get("MemoryCurrent", "")
+    need = int(usage) if usage.isdigit() and int(usage) < 1 << 60 else 0
+    if old.get("memory"):
+        need = min(need, old["memory"] * MIB)
+    try:
+        info = {line.split(":")[0]: int(line.split()[1]) * 1024
+                for line in Path("/proc/meminfo").read_text().splitlines()
+                if line.startswith(("MemTotal:", "MemAvailable:"))}
+        enough = info["MemAvailable"] >= max(64 * MIB, need) + max(128 * MIB, info["MemTotal"] // 20)
+    except (OSError, KeyError, ValueError, IndexError):
+        enough = False
+    require(enough, "可用内存不足以同时运行两个版本，请释放内存或勾选「直接重启」。")
+
+
+def alive(system, domain, release):
+    """One slow answer must not be mistaken for a dead process."""
+    for attempt in range(5):
+        if check_running(system, domain, release)["healthy"]:
+            return True
+        time.sleep(POLL)
+    return False
+
+
+def linger(port, workers):
+    deadline = time.monotonic() + WITHDRAW
+    while time.monotonic() < deadline and (established(port) or nginx_exiting(workers)):
+        time.sleep(POLL)
+
+
+def ready(system, domain, release):
+    deadline = time.monotonic() + READY_TIMEOUT
+    count, pid = 0, None
+    while time.monotonic() < deadline:
+        result = check_running(system, domain, release)
+        if result["healthy"]:
+            count = count + 1 if pid == result.get("pid") else 1
+            pid = result.get("pid")
+            if count >= 3:
+                return
+        else:
+            count = 0
+            if system.status().get("ActiveState") == "failed":
+                break
+        time.sleep(POLL)
+    raise Problem("新版未能连续三次通过健康检查。")
+
+
+def drain_name(directory, token):
+    return "brs-drain-" + directory.name[-16:] + "-" + token[:8]
+
+
 class Manager:
     def __init__(self, panel, root=ROOT, system=System):
         self.panel = panel
@@ -2794,12 +2986,125 @@ class Manager:
         for path in self.root.glob("brs-*/record.json"):
             yield json.loads(path.read_text("utf8"))
 
+    def system_for(self, directory, record):
+        return self.system(directory, "b") if (record or {}).get("slot") == "b" else self.system(directory)
+
+    def used_ports(self, domain):
+        used = set()
+        for item in self.records():
+            if item["domain"] != domain:
+                used.update(item.get("ports", {}).values())
+                used.add(item["current"]["port"])
+                if item.get("retiring"):
+                    used.add(item["retiring"]["port"])
+        # An interrupted switch may have left Nginx pointing at an unsaved port.
+        for path in self.root.glob("brs-*/pending.json"):
+            if path.parent.name != key_for(domain):
+                with contextlib.suppress(OSError, ValueError):
+                    intent = json.loads(path.read_text("utf8")).get("smooth")
+                    if intent:
+                        used.add(intent["port"])
+        return used
+
+    def start_drain(self, directory, retiring):
+        run("systemd-run", "--quiet", "--collect", "--unit=" + drain_name(directory, retiring["token"]),
+            PANEL / "pyenv/bin/python", "-IB", Path(__file__).resolve(), "drain",
+            self.root, directory.name, retiring["token"])
+
+    def schedule(self, directory, retiring):
+        try:
+            self.start_drain(directory, retiring)
+        except Exception:
+            print("旧版收尾任务未能启动：" + directory.name, file=sys.stderr)
+
+    def finish(self, directory, record):
+        del record["retiring"]
+        self.save(directory, record)
+        self.prune(directory, record)
+
+    def settle(self, directory, record):
+        retiring = record.get("retiring")
+        if not retiring or (directory / "pending.json").exists():
+            return
+        old = self.system_for(directory, retiring)
+        if old.status().get("ActiveState") in ("inactive", "failed"):
+            self.finish(directory, record)
+        elif elapsed(retiring) >= retiring["limit"] + 60:
+            state = run("systemctl", "show", drain_name(directory, retiring["token"]), "-p", "ActiveState", "--value", check=False)
+            if state not in ("active", "activating", "reloading", "deactivating"):
+                self.schedule(directory, retiring)
+
+    def settle_all(self):
+        names = []
+        for record in self.records():
+            self.settle(self.root / key_for(record["domain"]), record)
+            if record.get("retiring"):
+                names.append(record["domain"])
+        return names
+
+    def drain(self, directory, token):
+        def read():
+            record = json.loads((directory / "record.json").read_text("utf8"))
+            retiring = record.get("retiring")
+            if retiring and retiring["token"] == token and retiring["slot"] != record.get("slot", "a"):
+                return record
+
+        idle = None
+        while True:
+            record = read()
+            if not record:
+                return
+            retiring = record["retiring"]
+            age = elapsed(retiring)
+            if age >= retiring["limit"]:
+                break
+            if (age < DRAIN_MIN or established(retiring["port"])
+                    or nginx_exiting(retiring.get("workers", []))):
+                idle = None
+            elif idle is None:
+                idle = time.monotonic()
+            elif time.monotonic() - idle >= DRAIN_IDLE:
+                break
+            time.sleep(POLL)
+        pending = directory / "pending.json"
+        old = self.system_for(directory, retiring)
+        while True:
+            record = read()
+            if not record or pending.exists():
+                return
+            # Keep the only working process until the new one is repaired. Probe
+            # without the lock first, so that a repair is never turned away.
+            if alive(self.system_for(directory, record), web_record(record)["domain"], record["current"]):
+                with (self.root / "lock").open("a") as lock:
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                    record = read()
+                    if not record or pending.exists():
+                        return
+                    if check_running(self.system_for(directory, record), web_record(record)["domain"],
+                                     record["current"])["healthy"]:
+                        old.stop_async()
+                        break
+            time.sleep(REPAIR)
+        deadline = time.monotonic() + STOP_TIMEOUT
+        while time.monotonic() < deadline:
+            if not read():
+                return
+            if old.status().get("ActiveState") in ("inactive", "failed"):
+                with (self.root / "lock").open("a") as lock:
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                    record = read()
+                    if record and not pending.exists() and old.status().get("ActiveState") in ("inactive", "failed"):
+                        self.finish(directory, record)
+                return
+            time.sleep(POLL)
+        raise Problem("旧版停止超时，请查看服务日志并重试。")
+
     def dashboard(self):
         sites = [decorate(self.panel, service.summary(), linked_sites(service))
                  for service in linked_services(self.root).values()]
         for record in self.records():
             folder = self.root / key_for(record["domain"])
-            item = summarize(record, self.system(folder))
+            item = summarize(record, self.system_for(folder, record))
             item["pending"] = (folder / "pending.json").exists()
             record = web_record(record)
             decorate(self.panel, item, [record] if is_site(record) else [])
@@ -2825,7 +3130,7 @@ class Manager:
         if fresh and options.get("kind") == "website":
             keys.add("enableHttps")
             require(type(options.get("enableHttps", True)) is bool, "请选择是否开启 HTTPS。")
-        keys |= {"inputs", "database", "browserSandbox"} if fresh else {"revision"}
+        keys |= {"inputs", "database", "browserSandbox"} if fresh else {"revision", "direct"}
         require(set(options) <= keys and options.get("consent") is True
                 and options.get("kind") in ("website", "project"), "请核对安装参数并确认应用来源可信。")
         with tempfile.TemporaryDirectory(dir=self.root) as tmp:
@@ -2858,6 +3163,12 @@ class Manager:
         self.root.mkdir(mode=0o700, exist_ok=True)
         require(not self.root.is_symlink() and self.root.stat().st_uid == os.geteuid()
                 and self.root.stat().st_mode & 0o077 == 0, "私有数据目录的属主或权限异常，已暂停操作。")
+        if op in ("overview", "marketCheck"):
+            if any(record.get("retiring") for record in self.records()):
+                # After a reboot nothing else would clear a finished retirement.
+                with (self.root / "lock").open("a") as lock, contextlib.suppress(BlockingIOError, Problem):
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    self.settle_all()
         if op in ("marketCheck", "marketDownload", "managerUpgrade"):
             spec = importlib.util.spec_from_file_location("rustsite_market", Path(__file__).with_name("market.py"))
             market = importlib.util.module_from_spec(spec)
@@ -2913,7 +3224,7 @@ class Manager:
                 require(not record and not website, "该名称已被原服务占用。")
                 return linked.operate(op, options, self.panel)
             require(op != "unlink", "仅已接管的原系统服务支持移出列表，托管项目请使用「解除托管」。")
-            system = self.system(directory)
+            system = self.system_for(directory, record)
             if op == "create":
                 require(not record, "此项目已在列表中，请使用「发布新版」。")
             else:
@@ -2922,7 +3233,7 @@ class Manager:
                 if op == "logs":
                     return {"text": scrub(system.logs(), record)}
                 if op == "probe":
-                    return check_running(system, domain if website else "localhost", record["current"])
+                    return check_running(system, web_record(record)["domain"] if website or record.get("webDomain") else "localhost", record["current"])
                 if op in WEB_READ_ACTIONS:
                     require(website or record.get("webDomain"), "尚未绑定网站。")
                     return website_edit(self.panel, web_record(record), op, options)
@@ -2934,12 +3245,37 @@ class Manager:
             pending = directory / "pending.json"
             if pending.exists():
                 require(op in ("recover", "create"), "上次操作被中断，请先点击「恢复管理」。")
-                self.apply(system, record)
+                intent = json.loads(pending.read_text("utf8"))
+                if intent.get("smooth"):
+                    self.recover_smooth(directory, record, intent["smooth"])
+                else:
+                    self.apply(system, record)
                 pending.unlink()
+                if record and record.get("retiring"):
+                    self.schedule(directory, record["retiring"])
                 if record:
                     self.prune(directory, record)
                     return {"message": "已恢复上一次保存的配置。"}
+            if record and record.get("retiring"):
+                self.settle(directory, record)
+                retiring = record.get("retiring")
+                if op == "recover":
+                    if retiring:
+                        self.schedule(directory, retiring)
+                    return {"message": "已检查旧版收尾状态。"}
+                # A dead new release must stay repairable while the old one is kept running.
+                if (retiring and op in ("publish", "settings", "rollback", "restart", "start")
+                        and alive(system, web_record(record)["domain"], record["current"])):
+                    raise Problem("旧版正在收尾，约 %d 秒后再试。" % max(1, retiring["limit"] - elapsed(retiring)))
             require(op != "recover", "恢复操作已完成，请刷新列表。")
+            if op in ("publish", "settings", "rollback", "restart", "create"):
+                require(type(options.get("direct", False)) is bool, "请选择是否直接重启。")
+                if "smooth" in options or "drainSeconds" in options:
+                    require(op in ("create", "publish", "settings") and request not in ("appUpdate", "appInstall")
+                            and not (record and app_summary(record)), "应用的平滑更新方式由清单指定。")
+                    seconds = options.get("drainSeconds", 60)
+                    require(type(options.get("smooth", False)) is bool and type(seconds) is int
+                            and 5 <= seconds <= 600, "请选择平滑更新方式，收尾时间为 5 到 600 秒。")
             if record and (website or record.get("webDomain")) and op != "stop":
                 self.panel.check(web_record(record)["domain"], record["site_id"], directory.name)
             if op in web_ops:
@@ -3015,6 +3351,8 @@ class Manager:
     @staticmethod
     def prune(directory, saved):
         keep = {r["id"] for r in (saved.get("current"), saved.get("previous")) if r}
+        if saved.get("retiring"):
+            keep.add(saved["retiring"]["release"])
         static = public_path(directory, {"id": ""})
         for base in (directory / "releases", static):
             if not base.is_dir() or base.resolve() != base:
@@ -3097,6 +3435,105 @@ class Manager:
         else:
             system.disable()
 
+    def confirmed_route(self, record, before):
+        site = web_record(record)
+        if self.panel.route(site, site["current"]["port"]) is False:
+            # The proxy file may have been replaced before a crash, without a reload.
+            self.panel.reload()
+        require(self.panel.reloaded(before), "未确认 Nginx 已重载。")
+
+    def restore_traffic(self, system, record, routed=True):
+        """Nginx must reach a healthy saved release before anything else is stopped."""
+        domain, current = web_record(record)["domain"], record["current"]
+        if not alive(system, domain, current):
+            system.start(current)
+            ready(system, domain, current)
+        before = self.panel.workers() if routed else set()
+        if routed:
+            self.confirmed_route(record, before)
+        return before
+
+    def recover_smooth(self, directory, record, intent):
+        system = self.system_for(directory, record)
+        before = self.restore_traffic(system, record)
+        self.boot(system, record["current"])
+        if record.get("slot", "a") == intent["slot"]:
+            if record.get("retiring"):
+                other = self.system_for(directory, record["retiring"])
+                other.check()
+                other.disable()
+        else:
+            linger(intent["port"], before)
+            self.system_for(directory, intent).stop(remove=True)
+
+    def smooth(self, directory, system, op, record, new, options):
+        old, current = record["current"], new["current"]
+        site = web_record(new)
+        if (op not in ("publish", "settings", "rollback", "restart") or not is_site(site)
+                or record["mode"] != "running" or options.get("direct") or record.get("retiring")
+                or any(r.get("check", "http") != "http" for r in (old, current))
+                or not quick.can_overlap(old, current) or loopback(old) or loopback(current)
+                or not alive(system, site["domain"], old)):
+            return False
+        memory_check(system, old)
+        slot = record.get("slot", "a")
+        target = "b" if slot == "a" else "a"
+        ports = dict(record.get("ports", {}))
+        ports[slot] = old["port"]
+        if op in ("publish", "settings") and current["port"] != old["port"]:
+            port = current["port"]  # already checked by change()
+        else:
+            used = self.used_ports(record["domain"]) | {old["port"]}
+            try:
+                port = choose_port(ports.get(target, 0), used)
+            except Problem:
+                port = choose_port(0, used)
+        ports[target] = port
+        current = dict(current, port=port)
+        new.update(slot=target, ports=ports, current=current)
+        candidate = self.system_for(directory, new)
+        candidate.check()
+        pending = directory / "pending.json"
+        write(pending, json.dumps(dict(op=op, revision=new["revision"], smooth=dict(slot=target, port=port))))
+        routed = False
+        try:
+            if candidate.status().get("ActiveState") not in ("inactive", "failed"):
+                candidate.stop()
+            candidate.start(current)
+            ready(candidate, site["domain"], current)
+            before = self.panel.workers()
+            routed = True
+            self.confirmed_route(new, before)
+            self.panel.proxy_health(web_record(new))
+            require(check_running(candidate, site["domain"], current)["healthy"], "切换后新版健康检查失败。")
+            self.boot(candidate, current)
+            policy = quick.update_policy(current) or quick.update_policy(old)
+            new["retiring"] = dict(slot=slot, port=old["port"], release=old["id"], version=old["version"],
+                                   token=secrets.token_hex(16), started=time.time(), limit=policy["drainSeconds"],
+                                   workers=sorted(before))
+            self.save(directory, new)
+        except Exception as exc:
+            reason = str(exc) if isinstance(exc, Problem) else "平滑更新未完成，请检查服务日志。"
+            # A writer can fail after os.replace. Never roll back a committed record.
+            saved = json.loads((directory / "record.json").read_text("utf8"))
+            if saved["revision"] != new["revision"]:
+                try:
+                    before = self.restore_traffic(system, record, routed)
+                    if routed:
+                        linger(port, before)
+                    candidate.stop(remove=True)
+                    pending.unlink()
+                except Exception:
+                    raise Problem(reason + " 未确认恢复完成，请检查 Nginx 并点击「恢复管理」。")
+                raise Problem(reason + " 旧版一直在服务。")
+        try:
+            system.disable()
+            pending.unlink()
+        except Exception:
+            raise Problem("新版已接手，请点击「恢复管理」完成旧版收尾。")
+        self.schedule(directory, new["retiring"])
+        return True
+
     def apply(self, system, record):
         if not record:
             system.stop(remove=True)
@@ -3117,14 +3554,18 @@ class Manager:
                 try:
                     self.panel.route(record, None if detached else 0)
                 except Problem:
-                    if not detached:
-                        try:
-                            self.panel.check(record["domain"], record["site_id"], system.key)
-                        except Problem:
-                            system.stop()
-                            return
-                    raise
+                    if detached:
+                        raise
+                    try:
+                        self.panel.check(record["domain"], record["site_id"], system.key)
+                    except Problem:
+                        pass
+                    else:
+                        raise
             system.stop(remove=detached)
+            if record.get("ports"):
+                other = {"slot": "a" if record["slot"] == "b" else "b"}
+                self.system_for(self.root / site_key(record), other).stop(remove=detached)
 
     def change(self, directory, system, op, domain, record, options):
         old = record["current"] if record else {}
@@ -3143,11 +3584,18 @@ class Manager:
                 if options.get("op") in ("appInstall", "appUpdate"):
                     check_application(active, options, record)
             active = runtime_options(active, options, old, kind, directory / "releases" / active["id"] / "web")
+            if not active.get("app"):
+                policy = quick.update_policy(old)
+                if options.get("smooth", bool(policy)) and active["check"] == "http":
+                    active["update"] = dict(mode="smooth", drainSeconds=options.get(
+                        "drainSeconds", (policy or {}).get("drainSeconds", 60)))
+                else:
+                    active.pop("update", None)
             chosen = options.get("port", old.get("port", 0))
             if active["check"] == "worker":
                 chosen = 0
             elif not chosen or chosen != old.get("port"):
-                used = {item["current"]["port"] for item in self.records() if item["domain"] != domain}
+                used = self.used_ports(domain)
                 chosen = choose_port(chosen, used)
             active["port"] = chosen
             if old.get("https_only"):
@@ -3165,6 +3613,25 @@ class Manager:
         elif op == "detach":
             require(options.get("confirm") == domain, "请准确输入项目名或域名后再解除托管。")
             new["mode"] = "detached"
+        elif op == "restore" and new.get("slot") == "b":
+            new["slot"] = "a"  # no unit is left after detach, so return to the 3.2.x layout
+
+        if record and self.smooth(directory, system, op, record, new, options):
+            result = {"message": "新版已接手，旧版正在处理完剩余请求。", "smooth": True}
+            if options.get("op") == "appUpdate":
+                active = new["current"]
+                result.update(updated=True, domain=domain, kind=new["kind"], revision=new["revision"],
+                              version=active["version"], port=active["port"], app=active["app"],
+                              httpsOnly=bool(active.get("https_only")))
+            return result
+        if op in ("stop", "detach"):
+            new.pop("retiring", None)
+        if new.get("ports"):
+            slot = new["slot"]
+            if op == "rollback" and new["current"]["port"] and old["port"]:
+                new["current"] = dict(new["current"], port=old["port"])
+            new["ports"] = {k: v for k, v in new["ports"].items() if v != new["current"]["port"]}
+            new["ports"][slot] = new["current"]["port"]
 
         installing = options.get("op") == "appInstall"
         initial_env, created_db = {}, None
@@ -3208,7 +3675,7 @@ class Manager:
                 self.boot(system, new["current"])
                 self.panel.route(new, new["current"]["port"])
             else:
-                self.apply(system, new)
+                self.apply(self.system_for(directory, new), new)
             self.save(directory, new)
         except Exception as exc:
             reason = str(exc) if isinstance(exc, Problem) else "发布未完成，请检查面板服务和运行日志。"
@@ -3234,3 +3701,9 @@ class Manager:
                     "stop": "已停止程序并关闭开机启动。" + ("网站暂时返回 503。" if is_site(new) else ""),
                     "settings": "配置已保存，程序已通过启动检查。"}
         return {"message": messages.get(op, "程序已启动并通过检查。")}
+
+if __name__ == "__main__":
+    if (len(sys.argv) == 5 and sys.argv[1] == "drain" and re.fullmatch("brs-[0-9a-f]{16}", sys.argv[3])
+            and re.fullmatch("[0-9a-f]{32}", sys.argv[4])):
+        root = Path(sys.argv[2])
+        Manager(Baota(None), root).drain(root / sys.argv[3], sys.argv[4])

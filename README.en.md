@@ -4,9 +4,19 @@
 
 Deploy Rust websites, APIs and background workers from BT Panel on Linux. Each service appears once, whether it has several domains or none. The plugin interface is in Chinese.
 
-Version 3.2.1 improves the site list, marketplace and update screen on phones and narrow panels. In 3.2.0, open **检查更新** to review and confirm the upgrade.
+Version 3.3.0 adds RustDNS to the marketplace. App icons now arrive with the signed catalog and stay cached on the panel for offline use. In 3.2.0 or later, open **检查更新** to review and confirm the upgrade.
 
 Quick Install since 3.1.1 starts websites over HTTP by default. Select the optional certificate and HTTPS redirect during setup or configure SSL later. Enable HTTPS before signing in.
+
+## Smooth website updates
+
+Since 3.3.0 the manager can start the new version on a second local port while the old one keeps serving visitors. After several successful health checks, Nginx sends new requests to the new version. The old process gets up to 60 seconds by default to finish existing requests before shutdown begins. Long uploads, downloads and persistent connections can still break at shutdown, so raise the limit for sites that handle large files.
+
+For Quick Install apps, use **更新应用** as usual. The manager checks the versions against the [app manifest](QUICKSTART.md#支持平滑更新). For your own website, confirm that two processes can safely share data and avoid duplicate jobs or charges, then select **平滑更新** when publishing or editing runtime settings. The same rules apply to rollbacks, settings changes and restarts.
+
+Allow enough memory for a second copy of the program. If memory is low, the manager pauses the operation. Free memory and retry, or select **直接重启** for a brief interruption. Incompatible versions, unhealthy services, sites without a domain or with a loopback origin, TCP services, workers and services taken over by scanning still use the usual restart procedure. Wait for the old process to exit before updating again.
+
+**Before downgrading to 3.2.x**, wait for all old processes to exit. Check the top-level `slot` in each `/opt/bt-rust-sites/brs-*/record.json`. A missing field or `a` means the first position. For `b`, one smooth restart on 3.3.0 returns a site with smooth updates enabled to `a`. For any other project, choose 解除托管 (detach) and then 恢复托管 (restore), which causes a short interruption. Downgrade only when every project is on `a` and none needs recovery or is still finishing an update. A direct restart keeps the same slot. Never edit the record by hand.
 
 ## Import packages in 3.1.0
 

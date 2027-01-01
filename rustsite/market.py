@@ -58,6 +58,10 @@ def verify(raw, m):
                 and re.fullmatch("[a-f0-9]{64}", entry["sha256"])
                 and 0 < entry["size"] <= m.MAX_UPLOAD):
             raise ValueError("release")
+        # Signed artwork is cached with the catalog. A bad image must not hide the app.
+        icon = entry.get("icon")
+        if icon is not None and not (isinstance(icon, str) and len(icon) <= 65536 and icon.startswith("<svg ")):
+            del entry["icon"]
     if doc["manager"]["id"] != "rustsite":
         raise ValueError("manager")
     return doc
@@ -184,6 +188,8 @@ def install(manager, m, options):
     if own:
         m.require(options.get("confirm") is True and options.get("from") == m.quick.MANAGER
                   and m.quick.version(item["version"]) > m.quick.version(m.quick.MANAGER), "请确认升级到更高版本。")
+        retiring = manager.settle_all()
+        m.require(not retiring, "以下项目的旧版正在收尾，请稍后再试：" + "、".join(retiring))
         job = m.build_status(manager.root)
         m.require(not (job and not job["done"]) and not list(manager.root.glob("*/pending.json")), "请先完成发布或构建任务。")
     uploads = m.upload_dir(manager.root)

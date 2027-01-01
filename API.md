@@ -1,6 +1,31 @@
-# Rust 站点管理 3.0 · 宝塔原生 API
+# Rust 站点管理 3.3 · 宝塔原生 API
 
 同一个 POST 入口处理插件操作。启用 API 时仅授权实际执行机的公网 IP，密钥仅放在受信任的设备上。可直接使用[宝塔 API Skill](https://github.com/touensan/baota-api-skill) 自动导入管理器和独立应用。[配图和提示词](README.md#全自动安装)
+
+## 3.3.0 平滑更新
+
+| 请求字段 | 适用操作 | 说明 |
+| --- | --- | --- |
+| `direct` | `publish`、`appUpdate`、`settings`、`rollback`、`restart` | 布尔值，默认 `false`。传 `true` 仅本次直接重启，保留平滑更新设置。内存不足时操作会被拒绝，请先征得站长同意再选择直接重启。 |
+| `smooth` | 普通网站的 `create`、`publish`、`settings` | 布尔值。确认可双开后传 `true`，传 `false` 关闭。新建默认关闭，以后省略则继承。首次启动不切换。 |
+| `drainSeconds` | 同 `smooth` | 旧连接等待上限，整数 5 至 600 秒，初始默认 60，省略沿用原设置。 |
+
+应用包由 [app.update](QUICKSTART.md#支持平滑更新) 决定策略，`appInstall` 和 `appUpdate` 不接受 `smooth`、`drainSeconds`，运行设置也不能覆盖应用声明。
+
+`overview.sites[]` 中，管理器发布的项目增加以下字段：
+
+| 字段 | 含义 |
+| --- | --- |
+| `slot` | 当前运行位置 `a` 或 `b`，旧记录默认 `a`。切换后重新读取 `port`。 |
+| `smooth` | 布尔值，当前版本是否启用了平滑策略。实际切换还取决于两个版本的兼容性、域名、HTTP 检查和运行状态。 |
+| `rollbackSmooth` | 布尔值，恢复上一版时两个版本能否平滑切换。 |
+| `drainSeconds` | 当前策略的等待秒数，无策略时返回 60。 |
+| `update` | `"app"` 由应用清单决定，`"manual"` 为站长开启，`""` 为普通项目未开启。 |
+| `retiring` | 无旧版收尾时为 `null`，否则如 `{"version":"1.4.0","seconds":7,"limit":60}`，分别为旧版本、已过秒数、等待上限。 |
+
+成功响应中的 `smooth: true` 表示本次已切换，旧版正在后台收尾。未返回该标记时不要推断已平滑切换。应用包源码构建在 `buildStatus.installed` 查看最终结果。
+
+收尾期间，同一项目拒绝 `publish`、`appUpdate`（含启动构建）、`settings`、`rollback`、`restart`、`start`，传 `direct` 也不能跳过。新版已经停止工作时例外，可以重启、更新或回退来修复，旧版会保留到新版恢复。任一项目仍在收尾时，`managerUpgrade` 会列出项目并拒绝升级。请刷新 `overview`，等 `retiring` 为空再重试。仍可查日志、探测、恢复管理和操作域名或 SSL。`stop`、`detach` 会停止两边的进程。
 
 ## 3.2.0 在线更新
 

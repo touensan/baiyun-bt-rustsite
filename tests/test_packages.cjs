@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,chromiumSandbox:true});
+  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,chromiumSandbox:process.env.BRS_NO_SANDBOX!=='1'});
   try {
     const page=await browser.newPage({viewport:{width:1080,height:760}});
     page.setDefaultTimeout(5000);
@@ -23,10 +23,18 @@ const path = require('node:path');
         const {op,ticket,offset,size,path}=req;
         window.ops.push(req);
         const ok=data=>Response.json({status:true,data});
-        if(op==='overview')return ok({platform:{arch:'x86_64',systemd:true,nginx:true},sites:[],managerVersion:'3.1.0'});
+        if(op==='overview')return ok({platform:{arch:'x86_64',systemd:true,nginx:true},sites:window.site?[window.site]:[],managerVersion:'3.1.0'});
+        if(op==='logs')return ok({text:'HTTP 200'});
+        if(['stop','restart','rollback','publish','settings','appUpdate'].includes(op)){
+          const smooth=op!=='stop'&&!req.direct&&(req.smooth??window.site.smooth)&&(op!=='appUpdate'||window.newMode==='smooth');
+          return ok({...window.site,smooth,message:smooth?'新版已接手，旧版正在处理完剩余请求':'操作完成'});
+        }
+        if(op==='appInspect'&&window.site)return ok({
+          app:{...window.site.app,check:'http',fields:[],schema:1,minManager:'3.3.0',update:{mode:window.newMode,from:'1.4.0'}},
+          version:'1.6.0',entry:'server',fingerprint:'abc'});
         if(op==='marketCheck')return ok({checked:Date.now()/1000,source:'online',
           manager:{id:'rustsite',version:'3.2.0',minManager:'3.1.0',size:340000,notes:'在线更新'},
-          apps:[{id:'pulse',name:'Pulse',category:'示例',description:'健康检查',version:'1.0.0',size:1000,minManager:'3.0.0',sha256:'demo'}],
+          apps:[{id:'pulse',name:'Pulse',category:'示例',description:'健康检查',version:'1.0.0',size:1000,minManager:'3.0.0',sha256:'demo'},{id:'new-app',name:'New',category:'示例',description:'仅有在线图标',version:'1.0.0',size:1000,minManager:'3.0.0',sha256:'demo',icon:'<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>'}],
           updates:[{id:'rustsite',latest:'3.2.0'}]});
         if(op==='marketDownload')return ok({ticket:'online',size:1000});
         if(op==='uploadLimits')return ok({available:8*1024**3,chunkSize:step});
@@ -75,6 +83,8 @@ const path = require('node:path');
     await ready();await shot('updates');
     await action('market').click();await action('market-get').waitFor();
     await ready();await shot('market');
+    assert.equal(await page.locator('.brs-catalog img').count(),2);
+    assert.equal(await page.locator('.brs-catalog img').last().evaluate(async i=>{await i.decode();return i.naturalWidth}),8);
     for(const width of [320,390,440,1366]){
       await page.setViewportSize({width,height:800});
       await page.evaluate(dark=>document.documentElement.classList.toggle('dark',dark),width<600);
@@ -167,7 +177,137 @@ const path = require('node:path');
     await ready();
     assert.equal(await page.locator('[name=entry]').inputValue(),'server');
     assert.equal((await ops('importPackage')).at(-1).path,'/www/rust/api.bin');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.clock.install();
+    await page.reload();
+    await ready();
+    const site={domain:'demo.example.com',kind:'website',state:'active',mode:'running',route:true,
+      websites:[{site:'demo.example.com',domains:[{name:'demo.example.com'}],siteId:12,note:'示例站点'}],
+      version:'1.5.0',previous:'1.4.0',revision:'abc',env:[],args:[],port:18080,health:'/health',
+      entry:'server',sourceDir:'/www/demo',dataDir:'/var/lib/demo',check:'http',smooth:true,rollbackSmooth:true,drainSeconds:60};
+    const retiring={version:'1.4.0',seconds:12,limit:60},app={id:'pulse',name:'Pulse'};
+    const setup=async props=>{
+      await page.evaluate(s=>window.site=s,{...site,...props});
+      await action('home').click();await ready();
+    };
+    const click=async op=>{await action(op).click();await ready()};
+    const field=name=>page.locator('[name="'+name+'"]');
+    const submit=async()=>{await page.locator('form [type=submit]').click();await ready()};
+    const last=async op=>(await ops(op)).at(-1);
+    const sent=async(op,expected)=>{
+      const req=await last(op);
+      assert.deepEqual(Object.fromEntries(['smooth','direct','drainSeconds'].filter(k=>k in req).map(k=>[k,req[k]])),expected);
+    };
+    const direct=async()=>{
+      assert(!await field('direct').isChecked());
+      await field('direct').check();
+    };
+    const text=()=>page.locator('.brs-view').innerText();
+    const success='新版已接手，旧版正在处理完剩余请求';
+    const tick=async()=>{await page.clock.fastForward(3100);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>r())))};
+    for(const width of [1366,1024,390,320])for(const dark of [false,true]){
+      await page.setViewportSize({width,height:900});
+      await page.evaluate(d=>document.documentElement.classList.toggle('dark',d),dark);
+      const check=async name=>{
+        const overflow=await page.locator('html,#brs-app,.brs-view,.brs-main,.brs-grid,.brs-form,.brs-confirm,.brs-facts,.brs-flow').evaluateAll(nodes=>
+          nodes.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>[n.className,n.scrollWidth,n.clientWidth]));
+        assert.deepEqual(overflow,[],name+' '+width+' '+JSON.stringify(overflow));
+        if((width===1366&&!dark||width===390&&dark)&&['list','info','restart','settings','publish'].includes(name))await shot(name+'-'+width);
+      };
+      await setup({retiring,app});
+      assert.match(await text(),/新版已接手，旧版收尾中/);
+      assert(await page.locator('.brs-config').isDisabled());
+      for(const op of ['restart','publish'])assert(await action(op).isDisabled());
+      for(const op of ['stop','logs'])assert(await action(op).isEnabled());
+      await check('list');
+      await click('info');
+      assert.match(await text(),/新版已接手，旧版收尾中[\s\S]*旧版 1.4.0，最长还需 48 秒/);
+      for(const op of ['restart','publish','settings','rollback'])assert(await action(op).isDisabled());
+      assert(await page.locator('.brs-main [data-do=publish]').isDisabled());
+      await check('info');
+      await page.evaluate(()=>window.site.retiring.seconds=57);await tick();
+      assert.match(await text(),/最长还需 3 秒/);
+      await click('logs');
+      assert.match(await text(),/HTTP 200/);
+      const before=(await ops('overview')).length;
+      await tick();assert.equal((await ops('overview')).length,before);
+      await click('info');await click('stop');await click('yes-stop');await sent('stop',{});
+      await page.locator('input[type=search]').fill('demo');
+      await page.evaluate(()=>window.site.retiring=null);await tick();
+      assert.equal(await page.locator('input[type=search]').inputValue(),'demo');
+      assert(await action('restart').isEnabled());
+      await page.locator('input[type=search]').fill('');
+      await setup({retiring});await click('add');
+      await field('domain').fill('draft.example.com');
+      const count=(await ops('overview')).length;
+      await tick();
+      assert.equal((await ops('overview')).length,count);
+      assert.equal(await field('domain').inputValue(),'draft.example.com');
+      await setup({retiring});await click('info');
+      await page.evaluate(()=>window.site.retiring=null);await tick();
+      for(const op of ['restart','publish','settings','rollback'])assert(await action(op).isEnabled());
+      await click('restart');
+      assert(await page.locator('[name=restartMode][value=smooth]').isChecked());
+      assert.match(await text(),/访客不中断.*卡死.*短暂中断/);
+      await check('restart');await click('yes-restart');await sent('restart',{});
+      assert.equal(await page.locator('.brs-note span').first().textContent(),success);
+      await click('restart');await page.locator('[name=restartMode][value=direct]').check();
+      await click('yes-restart');await sent('restart',{direct:true});
+      await click('info');await click('rollback');await check('rollback');
+      assert.match(await text(),/访客不中断/);await direct();await click('yes-rollback');await sent('rollback',{direct:true});
+      for(const op of ['settings','publish']){
+        await click('info');await click(op);
+        assert.match(await text(),/访客不中断/);
+        assert.doesNotMatch(await text(),/发布将短暂重启|保存会重启/);
+        assert(await field('smooth').isChecked());
+        if(op==='publish'){await click('scan');await field('trusted').check()}
+        await page.locator('.brs-main').evaluate(n=>n.scrollTop=0);
+        if(op==='publish'&&width<600)await field('smooth').evaluate(n=>n.closest('.brs-field').scrollIntoView({block:'start'}));
+        await check(op);
+        const limit=field('drainSeconds');
+        assert.equal(await limit.inputValue(),'60');
+        for(const n of [4,5,600,601,5.5]){
+          await limit.fill(String(n));
+          assert.equal(await limit.evaluate(n=>n.checkValidity()),n===5||n===600);
+        }
+        await limit.fill('60');await direct();await submit();await sent(op,{direct:true});
+      }
+      await click('info');await click('settings');await submit();await sent('settings',{});
+      await click('info');await click('settings');await field('drainSeconds').fill('90');
+      await submit();await sent('settings',{drainSeconds:90});
+      await click('info');await click('settings');await field('smooth').uncheck();
+      assert(await field('drainSeconds').isHidden());await submit();await sent('settings',{smooth:false});
+      await setup({retiring,state:'failed'});await click('info');
+      for(const op of ['restart','publish','settings','rollback'])assert(await action(op).isEnabled());
+      await setup({smooth:false});await click('info');await click('rollback');await direct();
+      await setup({rollbackSmooth:false});await click('info');await click('rollback');assert.equal(await field('direct').count(),0);
+      await setup({smooth:false});
+      await click('restart');assert.match(await text(),/服务会短暂中断/);
+      assert.equal(await field('restartMode').count(),0);
+      await click('info');await click('settings');assert.match(await text(),/保存会重启/);
+      await click('publish');assert.match(await text(),/发布将短暂重启/);
+      await field('smooth').check();await field('drainSeconds').fill('120');
+      await click('scan');await field('trusted').check();await submit();await sent('publish',{smooth:true,drainSeconds:120});
+      for(const check of ['http','tcp','worker']){
+        await setup({kind:'project',domain:'demo',websites:[],smooth:false,check});
+        await click('info');await click('settings');assert.equal(await field('smooth').count(),0);
+      }
+      for(const [mode,force] of [['smooth',false],['smooth',true],['restart',false]]){
+        await setup({app,update:'app',smooth:!force,version:force?'1.3.0':'1.5.0'});await click('info');await click('settings');
+        assert.match(await text(),/由应用声明/);assert.equal(await field('smooth').count(),0);
+        await page.evaluate(m=>window.newMode=m,mode);
+        await click('publish');await input.setInputFiles(zip('pulse.zip',500));await page.locator('[data-app-form]').waitFor();await ready();
+        await check('app-'+mode);
+        assert.equal(await field('smooth').count(),0);
+        if(mode==='smooth')assert.match(await text(),/支持平滑更新，符合条件时访客不中断/);
+        else assert.match(await text(),/同意更新并重启/);
+        if(force)await direct();
+        await field('consent').check();await submit();await sent('appUpdate',force?{direct:true}:{});
+        if(mode==='smooth'&&!force)assert((await text()).includes(success));
+      }
+    }
     assert.deepEqual(errors,[]);
+    console.log('PASS smooth update, polling, restart, rollback, publish, settings, appUpdate, overflow: 1366/1024/390/320 light + dark');
     console.log('PASS batch, interruption/resume, pause, removal, server picker, path, consent, sandbox');
   } finally {await browser.close();}
 })().catch(err=>{console.error(err); process.exitCode=1;});

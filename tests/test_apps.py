@@ -13,6 +13,65 @@ import cargo_job as job
 from test_sites import Panel, Process, package
 
 
+class UpdatePolicy(unittest.TestCase):
+    def validate(self, **fields):
+        return m.quick.validate(dict(entry="demo", version="1.5.0", app=dict(schema=1, id="demo", **fields)))
+
+    def test_manifest(self):
+        old = self.validate()
+        self.assertEqual(old, dict(id="demo", schema=1, name="demo", minManager="3.0.0",
+                                   fields=[], check="http", access="both"))
+        self.assertEqual(self.validate(update={})["update"], dict(mode="restart", drainSeconds=60))
+        new = self.validate(minManager="3.3.0", update={"mode": "smooth", "from": "1.4.0"})
+        self.assertEqual(new["update"], {"mode": "smooth", "from": "1.4.0", "drainSeconds": 60})
+        m.quick.upgrade(dict(app=old, env={}, version="1.4.0"), new, "1.5.0")
+        for seconds in (5, 600):
+            policy = dict(mode="smooth", drainSeconds=seconds)
+            self.assertEqual(self.validate(minManager="3.3.0", update=policy)["update"], policy)
+        with self.assertRaisesRegex(m.Problem, "要求管理器至少 999"):
+            self.validate(minManager="999.0.0", future=True)
+        with self.assertRaisesRegex(m.Problem, "未知字段"):
+            self.validate(future=True)
+
+    def test_invalid_policy(self):
+        for bad in (None, [], "smooth", {"unknown": 1}, {"mode": "auto"}, {"from": "1.0"},
+                    {"from": None}, {"from": "01.2.3"}):
+            with self.subTest(bad=bad), self.assertRaises(m.Problem):
+                self.validate(minManager="3.3.0", update=bad)
+        for seconds in (True, 4, 601, 60.0, "60", None):
+            with self.subTest(seconds=seconds), self.assertRaisesRegex(m.Problem, "drainSeconds"):
+                self.validate(minManager="3.3.0", update=dict(mode="smooth", drainSeconds=seconds))
+        for fields in ({}, dict(minManager="3.2.1")):
+            with self.assertRaisesRegex(m.Problem, "minManager"):
+                self.validate(update=dict(mode="smooth"), **fields)
+        for check in ("tcp", "worker"):
+            with self.assertRaisesRegex(m.Problem, "HTTP"):
+                self.validate(minManager="3.3.0", check=check, update=dict(mode="smooth"))
+
+    def test_overlap(self):
+        overlap = m.quick.can_overlap
+        policy = dict(mode="smooth")
+        manual = dict(update=policy)
+        self.assertEqual(m.quick.update_policy(manual), dict(mode="smooth", drainSeconds=60))
+        self.assertIsNone(m.quick.update_policy(dict(app={"id": "demo"}, update=policy)))
+        self.assertIsNone(m.quick.update_policy(dict(update=dict(mode="restart"))))
+        for a in ({}, manual):
+            for b in ({}, manual):
+                self.assertEqual(overlap(a, b), bool(b))
+        old = dict(app={"id": "demo"}, version="1.9.0")
+        smooth = dict(app=dict(id="demo", update=policy), version="1.10.0")
+        compat = dict(smooth, app=dict(id="demo", update={"mode": "smooth", "from": "1.9.0"}))
+        for a, b, expected in (
+                (old, old, False), (old, smooth, False), (smooth, compat, True),
+                (old, compat, True), (dict(old, version="1.9.1"), compat, True),
+                (dict(old, version="1.8.9"), compat, False), (dict(old, version="1.10.0"), compat, False),
+                (dict(old, version="1.11.0"), compat, False), (manual, compat, False),
+                (dict(old, app={"id": "other"}), compat, False)):
+            with self.subTest(a=a, b=b):
+                self.assertEqual(overlap(a, b), expected)
+                self.assertEqual(overlap(b, a), expected)
+
+
 class Applications(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(dir=".")
