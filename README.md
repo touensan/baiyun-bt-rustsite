@@ -77,6 +77,7 @@
 打开 **应用市场**，选择「在线安装」或「GitHub 下载」。各项目单独发版，第一次建议选 **Linux 成品 ZIP**。
 
 - **[RustPan](https://github.com/touensan/RustPan)**　搭建自己的外链网盘，支持付费下载、会员空间和 AI 审核。下载 `rustpan-linux-x86_64.zip`。[网盘安装图解](https://github.com/touensan/RustPan/blob/main/docs/baota.md)
+- **[RustDNS](https://github.com/touensan/RustDNS)**　搭建二级域名分发与 DNS 管理站，支持积分收费和 23 个 DNS 平台。下载 `rustdns-linux-x86_64.zip`。[安装图文](https://github.com/touensan/RustDNS#用宝塔安装)
 - **[RustIDC](https://github.com/touensan/RustIDC)**　搭建云服务官网、用户控制台和运营后台。下载名称中带 `rustsite` 的应用包。
 - **[白云浏览器](https://github.com/touensan/baiyun-rust-browser)**　[下载应用 ZIP](https://github.com/touensan/baiyun-rust-browser/releases/latest/download/baiyun-browser-linux-x86_64.zip)。核对来源后，在首次安装时勾选浏览器沙箱权限。已有 Chrome 或 Chromium 会直接复用，缺少内核时由应用从 Google 官方源下载。
 - **[Pulse](examples/pulse/README.md)**　在本机试运行一个服务，不用准备域名或数据库。

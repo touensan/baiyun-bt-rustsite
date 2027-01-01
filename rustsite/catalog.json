@@ -18,6 +18,15 @@
     "packages": "https://github.com/touensan/RustPan/releases/latest"
   },
   {
+    "id": "rustdns",
+    "name": "RustDNS",
+    "category": "域名分发",
+    "description": "白云二级域名分发与 DNS 管理系统，支持积分收费、易支付和开放 API，可接入阿里云、腾讯云、Cloudflare 等 23 个 DNS 平台。",
+    "requirements": "域名 · Nginx · 本机 MySQL · Debian 12 或 Ubuntu 22.04 以上",
+    "project": "https://github.com/touensan/RustDNS",
+    "packages": "https://github.com/touensan/RustDNS/releases/latest"
+  },
+  {
     "id": "baiyun-browser",
     "name": "白云浏览器",
     "category": "Agent 工具",
