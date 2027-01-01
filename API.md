@@ -1,6 +1,16 @@
-# Rust 站点管理 3.3 · 宝塔原生 API
+# Rust 站点管理 3.4 · 宝塔原生 API
 
 同一个 POST 入口处理插件操作。启用 API 时仅授权实际执行机的公网 IP，密钥仅放在受信任的设备上。可直接使用[宝塔 API Skill](https://github.com/touensan/baota-api-skill) 自动导入管理器和独立应用。[配图和提示词](README.md#全自动安装)
+
+## 3.4.0 下载线路
+
+| 操作 | 参数 | 返回 |
+| --- | --- | --- |
+| `networkRead` | 无 | `line` 当前代理，空字符串为直连 GitHub。`custom` 自己添加的代理，`builtin` 内置代理，`mainland` 服务器是否在中国大陆，查不到为 `null`。 |
+| `networkSave` | `line`、`custom`（数组，最多 10 个） | 保存后的同样内容。`line` 不在列表里时会自动加入 `custom`。 |
+| `networkTest` | 同上，不保存 | `results[]`，每项有 `line`、`ok`，可用时还有 `seconds`。每条线路都会下载一次管理器安装包并核对 SHA-256，约需 10 至 30 秒。 |
+
+`marketCheck` 增加 `mainland` 和 `line`。`marketDownload`、`managerUpgrade` 使用已保存的线路。代理地址以 `http://` 或 `https://` 开头，不能带账号和参数。
 
 ## 3.3.0 平滑更新
 

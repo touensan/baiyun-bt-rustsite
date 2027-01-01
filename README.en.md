@@ -8,6 +8,12 @@ Version 3.3.0 adds RustDNS to the marketplace. App icons now arrive with the sig
 
 Quick Install since 3.1.1 starts websites over HTTP by default. Select the optional certificate and HTTPS redirect during setup or configure SSL later. Enable HTTPS before signing in.
 
+## Downloads from mainland China
+
+Packages are hosted on GitHub, which is often slow or unreachable from mainland China. Since 3.4.0 the manager asks net.whiteyun.com whether the server's public IP is in mainland China and, if so, recommends the Quark download followed by a manual ZIP import. The answer is cached locally for a day and no project list is sent.
+
+Open **下载线路** (download line) to keep installing online through a GitHub proxy. It can test every line and pick the fastest. A few public proxies are built in, and you can add up to 10 of your own that accept `proxy/https://github.com/…`. No proxy is used until you choose one. Public proxies belong to third parties and can see the server IP and file names. Every package is still checked against the SHA-256 in the signed catalog.
+
 ## Smooth website updates
 
 Since 3.3.0 the manager can start the new version on a second local port while the old one keeps serving visitors. After several successful health checks, Nginx sends new requests to the new version. The old process gets up to 60 seconds by default to finish existing requests before shutdown begins. Long uploads, downloads and persistent connections can still break at shutdown, so raise the limit for sites that handle large files.

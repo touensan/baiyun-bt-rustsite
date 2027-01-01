@@ -32,9 +32,15 @@ const path = require('node:path');
         if(op==='appInspect'&&window.site)return ok({
           app:{...window.site.app,check:'http',fields:[],schema:1,minManager:'3.3.0',update:{mode:window.newMode,from:'1.4.0'}},
           version:'1.6.0',entry:'server',fingerprint:'abc'});
-        if(op==='marketCheck')return ok({checked:Date.now()/1000,source:'online',
-          manager:{id:'rustsite',version:'3.2.0',minManager:'3.1.0',size:340000,notes:'在线更新'},
-          apps:[{id:'pulse',name:'Pulse',category:'示例',description:'健康检查',version:'1.0.0',size:1000,minManager:'3.0.0',sha256:'demo'},{id:'new-app',name:'New',category:'示例',description:'仅有在线图标',version:'1.0.0',size:1000,minManager:'3.0.0',sha256:'demo',icon:'<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>'}],
+        if(op.startsWith('network')){
+          const net=window.net||={line:'',custom:[]};
+          if(op==='networkTest')return ok({results:['','https://hk.test',...req.custom].map((line,i)=>({line,ok:i>0&&line!=='https://dead.test',seconds:3-i}))});
+          if(op==='networkSave'){if(req.custom.includes('bad'))return Response.json({status:false,msg:'代理地址格式不对'});Object.assign(net,{line:req.line,custom:req.custom});}
+          return ok({...net,builtin:['https://hk.test'],mainland:true});
+        }
+        if(op==='marketCheck')return ok({checked:Date.now()/1000,source:'online',mainland:!!window.mainland,line:window.net?.line||'',
+          manager:{id:'rustsite',version:'3.2.0',minManager:'3.1.0',size:340000,fallback:'https://pan.quark.cn/s/abc',notes:'在线更新'},
+          apps:[{id:'pulse',name:'Pulse',category:'示例',description:'健康检查',version:'1.0.0',size:1000,minManager:'3.0.0',sha256:'demo'},{id:'new-app',name:'New',fallback:'https://pan.quark.cn/s/def',category:'示例',description:'仅有在线图标',version:'1.0.0',size:1000,minManager:'3.0.0',sha256:'demo',icon:'<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>'}],
           updates:[{id:'rustsite',latest:'3.2.0'}]});
         if(op==='marketDownload')return ok({ticket:'online',size:1000});
         if(op==='uploadLimits')return ok({available:8*1024**3,chunkSize:step});
@@ -98,7 +104,43 @@ const path = require('node:path');
         if(width===390||width===1366)await shot(op+'-'+width);
       }
     }
+    // A mainland server leads with Quark until a mirror is chosen.
+    await page.evaluate(()=>window.mainland=true);
+    for(const width of [320,390,1366]){
+      await page.setViewportSize({width,height:800});
+      await page.evaluate(()=>window.net={line:'',custom:[]});
+      await action('market').click();await ready();
+      const card=page.locator('.brs-catalog article').last();
+      assert.match(await card.locator('.brs-actions a').first().textContent(),/夸克下载/);
+      assert.equal(await page.locator('.brs-hint').filter({hasText:'中国大陆'}).count(),1);
+      assert.equal(await card.locator('[data-do=market-get]').getAttribute('class'),'brs-link');
+      assert.equal(await page.locator('.brs-catalog article').first().locator('[data-do=market-get]').getAttribute('class'),'brs-soft');
+      await shot('mainland-'+width);
+      await action('updates').click();await ready();await shot('mainland-updates-'+width);
+      await action('network').click();await page.locator('[data-lines]').waitFor();await ready();
+      await page.locator('[name=proxy]').fill('bad');await page.keyboard.press('Enter');
+      await page.getByText('代理地址格式不对').waitFor();await ready();
+      for(const line of ['https://dead.test','https://my.test']){
+        await page.locator('[name=proxy]').fill(line);await page.locator('[data-network] button').click();
+        await page.locator('[name=line][value="'+line+'"]').waitFor();await ready();
+      }
+      await action('network-test').click();await page.getByText('最快的是 my.test').waitFor();await ready();
+      assert.equal(await page.locator('[name=line]:checked').getAttribute('value'),'https://my.test');
+      assert.equal(await page.locator('.brs-pill-bad').count(),2);
+      await shot('network-'+width);
+      await page.locator('[data-line="https://my.test"]').click();await ready();
+      assert.equal(await page.locator('[name=line]:checked').getAttribute('value'),'');
+      await page.locator('[name=line][value="https://hk.test"]').check();await page.getByText('已改用 hk.test').waitFor();await ready();
+      await action('home').click();await action('market').waitFor();await ready();await shot('home-'+width);
+      await action('market').click();await ready();
+      assert.equal(await page.locator('.brs-hint').filter({hasText:'中国大陆'}).count(),0);
+      assert.match(await page.locator('.brs-view').textContent(),/下载线路：hk\.test/);
+      assert.match(await page.locator('.brs-catalog article').last().locator('.brs-actions a').last().textContent(),/夸克备用/);
+    }
+    await page.evaluate(()=>{window.mainland=false;window.net=null});
+    await page.evaluate(()=>document.documentElement.classList.remove('dark'));
     await page.setViewportSize({width:1080,height:760});
+    await action('market').click();await ready();
     await action('market-get').click();await page.locator('[data-app-form]').waitFor();
     assert.equal((await ops('marketDownload')).length,1);
     assert.equal((await ops('appInstall')).length,0);

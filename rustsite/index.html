@@ -99,10 +99,10 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
 #brs-app :is(button,a):hover{border-color:var(--brs-green);color:var(--brs-link)}
 #brs-app :is(button,a):not(:disabled):not(.brs-link):active{transform:scale(.97)}
 #brs-app button.brs-link:not(:disabled):active{transform:scale(.96);opacity:.82}
-#brs-app button.brs-primary{
+#brs-app :is(button,a).brs-primary{
   background:var(--brs-green);border-color:var(--brs-green);color:var(--brs-on-primary);font-weight:500;
 }
-#brs-app button.brs-primary:hover{filter:brightness(1.06);color:var(--brs-on-primary);box-shadow:0 2px 7px rgba(32,165,58,.24)}
+#brs-app :is(button,a).brs-primary:hover{filter:brightness(1.06);color:var(--brs-on-primary);box-shadow:0 2px 7px rgba(32,165,58,.24)}
 #brs-app button.brs-primary:not(:disabled):active{transform:translateY(1px) scale(.975);box-shadow:none}
 #brs-app button.brs-soft{
   background:var(--brs-tint);border-color:color-mix(in srgb,var(--brs-green) 42%,var(--brs-stroke));color:var(--brs-link);font-weight:500;
@@ -550,6 +550,9 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
 #brs-app .brs-catalog .brs-actions{gap:8px 14px}
 #brs-app .brs-catalog .brs-line img{flex:none}
 #brs-app .brs-catalog summary{cursor:pointer}
+#brs-app .brs-lines{max-width:760px}
+#brs-app .brs-lines .brs-choice{margin:0;min-width:0;overflow-wrap:anywhere}
+#brs-app .brs-lines form{display:flex;gap:10px;margin:10px 0}
 #brs-app .brs-catalog details[open] p{margin:8px 0}
 #brs-app .brs-catalog + p{line-height:2;color:var(--brs-muted)}
 #brs-app .brs-catalog + p a{display:inline;padding:0;border:none;color:var(--brs-link);background:none}
@@ -582,6 +585,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
 @container brs-window (max-width:480px){
   #brs-app .brs-tools .brs-line:first-child{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   #brs-app .brs-tools .brs-line:first-child button{min-height:36px;height:auto;margin:0;padding:3px 2px;gap:3px;white-space:normal;overflow-wrap:anywhere}
+  #brs-app .brs-tools .brs-line:first-child button:last-child:nth-child(3n+1){grid-column:1/-1}
   #brs-app .brs-paging{justify-content:center;padding:8px}
   #brs-app .brs-pages{flex-wrap:wrap;justify-content:center}
 }
@@ -1081,7 +1085,7 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       iconBtn('add','添加站点','plus','brs-primary')+
       btn('quick','快捷安装','brs-soft')+btn('market','应用市场','brs-link')+btn('updates','检查更新','brs-soft')+
       iconBtn('discover','扫描接管','radar','brs-soft','title="自动扫描本机正在运行的 Rust 服务并无损接管"')+
-      (job?btn('build',job.done?'编译任务':'正在编译 · 查看进度',job.done?'':'brs-link'):'')+helpButton()+'</div>'+
+      (job?btn('build',job.done?'编译任务':'正在编译 · 查看进度',job.done?'':'brs-link'):'')+btn('network','下载线路','brs-link')+helpButton()+'</div>'+
       '<div class="brs-line"><select data-category aria-label="分类">'+[['all','全部分类'],['website','已绑域名'],['project','独立服务']].map(([key,title])=>option(key,title,list.kind)).join('')+'</select>'+
       '<select aria-label="筛选运行状态" data-filter>'+filter+'</select>'+
       '<div class="brs-search"><input type="search" aria-label="搜索名称或域名" placeholder="搜索站点或服务" autocomplete="off" value="'+esc(list.query)+'">'+
@@ -1759,22 +1763,27 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     const online=d.source==='online'||d.source==='cache';
     const own=d.manager, current=dashboard.managerVersion;
     const release=a=>a?.version?'<details><summary>版本 '+esc(a.version)+' · 更新说明</summary><p style="white-space:pre-wrap">'+esc(a.notes)+'</p><small>Linux x86_64 · '+fileSize(a.size)+' · 最低管理器 '+esc(a.minManager)+'</small></details>':'';
-    const fallback=a=>/^https:\/\/pan\.quark\.cn\/s\/[a-zA-Z0-9]+$/.test(a?.fallback||'')?'<a class="brs-link" href="'+esc(a.fallback)+'" target="_blank" rel="noopener noreferrer">下载慢？夸克备用 '+icon('external')+'</a>':'';
+    // GitHub is often unreachable from mainland China. Lead with Quark unless a mirror was chosen.
+    const slow=d.mainland===true&&!d.line;
+    const quark=a=>/^https:\/\/pan\.quark\.cn\/s\/[a-zA-Z0-9]+$/.test(a?.fallback||'');
+    const fallback=a=>quark(a)?'<a class="'+(slow?'brs-primary':'brs-link')+'" href="'+esc(a.fallback)+'" target="_blank" rel="noopener noreferrer">'+(slow?'夸克下载 ':'下载慢？夸克备用 ')+icon('external')+'</a>':'';
+    const sources=(a,url)=>slow?fallback(a)+projectLink(url,'GitHub 下载'):projectLink(url,'GitHub 下载')+fallback(a);
+    const tone=(a,cls)=>slow&&quark(a)?'brs-link':cls;
     const selfUpdate=d.updates.find(x=>x.id==='rustsite');
     const card='<article><h3>Rust 站点管理器</h3><div>当前 '+esc(current)+(own?'　最新 '+esc(own.version):'')+'</div>'+release(own)+
-      '<div class="brs-actions">'+projectLink(own?.url||repoURL+'/releases/latest','GitHub 下载')+fallback(own)+
-      (online&&selfUpdate?btn('manager-upgrade','升级管理器','brs-primary'):online?'<span>已是最新版</span>':'')+'</div></article>';
+      '<div class="brs-actions">'+sources(own,own?.url||repoURL+'/releases/latest')+
+      (online&&selfUpdate?btn('manager-upgrade','升级管理器',tone(own,'brs-primary')):online?'<span>已是最新版</span>':'')+'</div></article>';
     const apps=d.apps.filter(a=>!updatesOnly||dashboard.sites.some(s=>s.app?.id===a.id)).map(a=>{
       const sites=dashboard.sites.filter(s=>s.app?.id===a.id);
       const instances=sites.map(s=>{
         const u=d.updates.find(x=>x.id===a.id&&x.domain===s.domain);
-        return '<div class="brs-line">'+esc(s.domain)+' · '+esc(s.version)+(u&&online?btn('market-get','升级至 '+u.latest,'brs-primary','data-app="'+esc(a.id)+'" data-domain="'+esc(s.domain)+'"'+drainLock(s,'publish')):'')+'</div>';
+        return '<div class="brs-line">'+esc(s.domain)+' · '+esc(s.version)+(u&&online?btn('market-get','升级至 '+u.latest,tone(a,'brs-primary'),'data-app="'+esc(a.id)+'" data-domain="'+esc(s.domain)+'"'+drainLock(s,'publish')):'')+'</div>';
       }).join('');
       return '<article><div class="brs-line">'+marketIcon(a)+'<h3>'+esc(a.name)+'</h3><span class="brs-pill">'+esc(a.category)+'</span></div>'+
         '<p>'+esc(a.description)+'</p><small>'+esc(a.requirements)+'</small>'+release(a)+instances+
-        '<div class="brs-actions" style="flex-wrap:wrap">'+projectLink(a.url||a.packages,'GitHub 下载')+fallback(a)+
-        btn('from-market','导入 ZIP','brs-link','data-app="'+esc(a.id)+'"')+
-        (online&&!updatesOnly?btn('market-get','在线安装','brs-soft','data-app="'+esc(a.id)+'"'):'')+'</div></article>';
+        '<div class="brs-actions" style="flex-wrap:wrap">'+sources(a,a.url||a.packages)+
+        btn('from-market','导入 ZIP',slow?'brs-soft':'brs-link','data-app="'+esc(a.id)+'"')+
+        (online&&!updatesOnly?btn('market-get','在线安装',tone(a,'brs-soft'),'data-app="'+esc(a.id)+'"'):'')+'</div></article>';
     }).join('');
     const content='<div data-market-list class="brs-catalog">'+(updatesOnly?card:'')+apps+'</div>';
     const status=marketStatus(d)+(online?' · '+(d.updates.length?'发现 '+d.updates.length+' 项更新':'已收录的项目暂无更新'):'');
@@ -1785,16 +1794,54 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
       }
       view.querySelector('[data-market-status]').textContent=status;
     }else paint(bar(updatesOnly?'检查更新':'白云 Rust 应用市场',btn(updatesOnly?'market':'updates',updatesOnly?'应用市场':'检查更新','brs-link')+btn(updatesOnly?'updates':'market','立即刷新','brs-soft')+btn('quick','导入应用包','brs-primary'),'brs-market-bar')+
-      '<p class="brs-muted" data-market-status>'+esc(status)+'</p>'+content+
+      '<p class="brs-muted"><span data-market-status>'+esc(status)+'</span> <span style="display:inline-block">· 下载线路：'+esc(lineName(d.line))+' '+btn('network','更改','brs-link')+'</span></p>'+
+      (slow?'<p class="brs-hint">这台服务器在中国大陆，直连 GitHub 可能很慢或下载失败。建议先用夸克下载 ZIP。'+(updatesOnly?'应用的 ZIP 点「导入应用包」上传，管理器的 ZIP 到宝塔「软件商店 / 第三方应用」导入。':'下载后点「导入 ZIP」上传。')+'也可以在「下载线路」里选一个 GitHub 代理，继续在线安装。</p>':'')+content+
       '<p>仅检查版本，不会自动安装。应用上架投稿 <a href="mailto:wsygxb@qq.com">wsygxb@qq.com</a> · '+projectLink(repoURL+'/blob/main/QUICKSTART.md','开发者适配指南')+'</p>');
     clearTimeout(marketTimer);
     marketTimer=setTimeout(()=>{if(root.isConnected&&!busy&&view.querySelector('[data-market-list]'))appMarket(updatesOnly,true).catch(()=>{});},60000);
+  }
+  const lineName=line=>line?line.replace(/^https?:\/\//,''):'直连 GitHub';
+  let net=null;
+  async function networkPage(){
+    net={...await send({op:'networkRead'}),results:{}};
+    drawNetwork();
+  }
+  async function networkSave(line,custom=net.custom){
+    net={...net,...await send({op:'networkSave',line,custom})};
+    drawNetwork();
+  }
+  function drawNetwork(){
+    const row=(line,note)=>{
+      const r=net.results[line];
+      return '<div class="brs-queue-item"><label class="brs-choice brs-grow"><input type="radio" name="line" value="'+esc(line)+'" '+(net.line===line?'checked':'')+'>'+
+        '<span>'+esc(lineName(line))+'<small>'+note+'</small></span></label>'+
+        (!r?'':r.ok?'<span class="brs-pill brs-pill-green">可用 · '+r.seconds+' 秒</span>':'<span class="brs-pill brs-pill-bad">不可用</span>')+
+        (net.custom.includes(line)?btn('network-remove','移除','brs-link brs-danger','data-line="'+esc(line)+'"'):'')+'</div>';
+    };
+    paint(bar('下载线路',btn('network-test','测速并选最快','brs-primary'))+'<div class="brs-lines">'+
+      '<p class="brs-hint">'+(net.mainland?'这台服务器在中国大陆。建议用夸克下载安装包后上传，也可以选一个 GitHub 代理。':'在线安装应用和升级管理器时使用。能直连 GitHub 就不用改。')+'</p>'+
+      '<div data-lines>'+row('','默认，不经过第三方')+net.builtin.map(line=>row(line,'公益代理')).join('')+net.custom.map(line=>row(line,'自己添加')).join('')+'</div>'+
+      '<form data-network><input name="proxy" aria-label="代理地址" placeholder="https://gh.example.com" autocomplete="off" autocapitalize="off" maxlength="200" required><button class="brs-soft">添加代理</button></form>'+
+      '<p class="brs-muted">可以填别的公益代理，也可以填自己搭的。要求能用「代理地址/https://github.com/…」的格式下载文件。</p>'+
+      '<p class="brs-muted">公益代理由第三方运营，随时可能失效，对方能看到这台服务器的 IP 和下载的文件名。安装包下载后都会核对签名目录里的 SHA-256，内容被改过就不会安装。</p></div>');
+  }
+  async function networkTest(){
+    show('正在逐条测试，最多约 30 秒…','busy');
+    const {results}=await send({op:'networkTest',line:net.line,custom:net.custom});
+    net.results=Object.fromEntries(results.map(r=>[r.line,r]));
+    const best=results.filter(r=>r.ok).sort((a,b)=>a.seconds-b.seconds)[0];
+    if(!best){
+      drawNetwork();
+      throw Error('没有一条线路能用。请用夸克下载安装包后导入，或添加其他代理。');
+    }
+    await networkSave(best.line);
+    show('最快的是 '+lineName(best.line)+'，已选用。');
   }
   async function marketGet(el){
     const item=marketData.apps.find(a=>a.id===el.dataset.app);
     const update=el.dataset.domain?dashboard.sites.find(s=>s.domain===el.dataset.domain&&s.app?.id===item.id):null;
     if(el.dataset.domain&&!update)throw Error('项目已变化，请刷新。');
-    show('正在从 GitHub 下载并核验 '+item.name+' '+item.version+'，请稍候…','busy');
+    show('正在下载并核验 '+item.name+' '+item.version+'（'+lineName(marketData.line)+'），请稍候…','busy');
     const origin=await send({op:'marketDownload',id:item.id,sha256:item.sha256});
     wizard={update,expected:item.id};
     await inspectApp(origin);
@@ -1951,6 +1998,13 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     }catch(error){appResult(site,error.message);}
   }
   async function submit(f){
+    if(f.matches('[data-network]')){
+      const line=f.elements.proxy.value.trim();
+      const before=net.custom.length+net.builtin.length;
+      await networkSave(net.line,[...net.custom,line]);
+      show(net.custom.length+net.builtin.length>before?'已添加，点「测速并选最快」看看能不能用。':'这个代理已经在列表里。');
+      return;
+    }
     if(f.hasAttribute('data-app-form'))return installApplication(f);
     if(f.dataset.web)return submitWeb(f);
     const op=f.dataset.op,fields=f.elements;
@@ -2050,6 +2104,12 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
         packages.splice(index,1);drawPackages();updateCapacity();
       }
       return;
+    }
+    if(action==='network')return networkPage();
+    if(action==='network-test')return networkTest();
+    if(action==='network-remove'){
+      const line=el.dataset.line;
+      return networkSave(net.line===line?'':net.line,net.custom.filter(x=>x!==line));
     }
     if(action==='updates')return appMarket(true);
     if(action==='market-get')return marketGet(el);
@@ -2249,6 +2309,14 @@ html.dark .brs-layer,html.dark #brs-app,[data-theme="dark"] .brs-layer,[data-the
     }finally{lock(false);}
   }
   root.addEventListener('change',e=>{
+    if(e.target.name==='line'){
+      const line=e.target.value;
+      work(async()=>{
+        try{await networkSave(line);}catch(error){drawNetwork();throw error;}
+        show('已改用 '+lineName(line)+'。');
+      });
+      return;
+    }
     if(e.target.matches('[data-app-zip]')){
       const files=Array.from(e.target.files||[]);
       e.target.value='';

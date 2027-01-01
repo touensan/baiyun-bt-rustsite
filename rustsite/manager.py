@@ -3156,7 +3156,7 @@ class Manager:
         request = options.get("op")
         op = {"appInstall": "create", "appUpdate": "publish"}.get(request, request)
         web_ops = WEB_ACTIONS + ("appHttps", "serviceSettings", "serviceBoot", "switchRelease", "expose")
-        require(op in ("marketCheck", "marketDownload", "managerUpgrade", "overview", "appCatalog", "appInspect", "buildStatus", "browse", "inspect", "discover", "takeover", "unlink",
+        require(op in ("marketCheck", "marketDownload", "managerUpgrade", "networkRead", "networkSave", "networkTest", "overview", "appCatalog", "appInspect", "buildStatus", "browse", "inspect", "discover", "takeover", "unlink",
                        "web", "upload", "uploadLimits", "uploadStatus", "uploadCancel", "importPackage", "create", "publish", "settings", "rollback", "start", "restart",
                        "stop", "detach", "restore", "logs", "probe", "recover")
                 + web_ops, "不支持的操作。")
@@ -3169,13 +3169,15 @@ class Manager:
                 with (self.root / "lock").open("a") as lock, contextlib.suppress(BlockingIOError, Problem):
                     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     self.settle_all()
-        if op in ("marketCheck", "marketDownload", "managerUpgrade"):
+        if op in ("marketCheck", "marketDownload", "managerUpgrade", "networkRead", "networkSave", "networkTest"):
             spec = importlib.util.spec_from_file_location("rustsite_market", Path(__file__).with_name("market.py"))
             market = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(market)
             backend = types.SimpleNamespace(**globals())
             if op == "marketCheck":
                 return market.check(self, backend, options.get("refresh") is True)
+            if op.startswith("network"):
+                return market.network_settings(self, backend, options)
         if op == "overview":
             return self.dashboard()
         if op == "appCatalog":

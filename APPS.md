@@ -12,7 +12,7 @@
 - **[白云浏览器](https://github.com/touensan/baiyun-rust-browser)**　[下载应用 ZIP](https://github.com/touensan/baiyun-rust-browser/releases/latest/download/baiyun-browser-linux-x86_64.zip)。核对来源后，在首次安装时勾选浏览器沙箱权限。已有 Chrome 或 Chromium 会直接复用，缺少内核时由应用从 Google 官方源下载。
 - **[Pulse](examples/pulse/README.md)** 提供本机健康检查与运行时长接口。无需域名和数据库。可下载[独立成品和源码](examples/pulse/README.md#下载应用包)体验两种安装方式。
 
-3.2.0 自动读取签名目录，断网可使用缓存或内置列表。3.3.0 起，应用图标也随目录更新并缓存在本机。安装和更新均需确认。
+3.2.0 自动读取签名目录，断网可使用缓存或内置列表。3.3.0 起，应用图标也随目录更新并缓存在本机。安装和更新均需确认。国内服务器下载不了 GitHub 时，见[国内服务器怎么下载](README.md#国内服务器怎么下载)。
 
 ## 提交项目
 
